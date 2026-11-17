@@ -1,0 +1,16 @@
+[package]
+name = "music-decode"
+description = "Atmosphere 通常音源の読込（WAV / FLAC）とデコーダーの共通契約"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+symphonia.workspace = true
+
+[dev-dependencies]
+hound.workspace = true
+
+[lints]
+workspace = true

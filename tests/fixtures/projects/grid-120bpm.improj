@@ -1,0 +1,33 @@
+{
+  "format": "atmosphere.project",
+  "version": 1,
+  "name": "Grid 120 BPM",
+  "note": "受け入れ条件①用。48 kHz・120 BPM・4/4（1 小節 = 96,000 フレーム）。音声素材は不要（simulate で使う）。",
+  "sampleRate": 48000,
+  "tempo": { "bpm": 120, "timeSignature": [4, 4] },
+  "stems": [
+    { "id": "a", "path": "../audio/a.wav" },
+    { "id": "b", "path": "../audio/b.wav" }
+  ],
+  "triggers": [
+    { "id": "go" },
+    { "id": "back" }
+  ],
+  "segments": [
+    { "id": "seg_a", "lengthBars": 4, "loopBars": [1, 4] },
+    { "id": "seg_b", "lengthBars": 4, "loopBars": [1, 4] }
+  ],
+  "layers": [
+    { "id": "a", "segment": "seg_a", "stem": "a" },
+    { "id": "b", "segment": "seg_b", "stem": "b" }
+  ],
+  "states": [
+    { "id": "first", "segment": "seg_a", "layers": ["a"] },
+    { "id": "second", "segment": "seg_b", "layers": ["b"] }
+  ],
+  "initialState": "first",
+  "transitions": [
+    { "id": "go", "from": "first", "to": "second", "when": { "trigger": "go" }, "sync": "nextBar" },
+    { "id": "back", "from": "second", "to": "first", "when": { "trigger": "back" }, "sync": "nextBar" }
+  ]
+}

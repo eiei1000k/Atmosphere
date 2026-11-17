@@ -1,0 +1,64 @@
+{
+  "format": "atmosphere.project",
+  "version": 1,
+  "name": "Boss Battle",
+  "note": "ボス戦の検証用プロジェクト。HP 48 以下で Tension を次小節から追加し、撃破時は Victory を最優先する。素材が揃うまでは仮音源（ガイド音）で試聴できる。",
+  "sampleRate": 48000,
+  "tempo": { "bpm": 120, "timeSignature": [4, 4] },
+  "stems": [
+    { "id": "base", "path": "Audio/Stems/Base.wav", "note": "常時鳴る土台" },
+    { "id": "drums", "path": "Audio/Stems/Drums.wav" },
+    { "id": "bass", "path": "Audio/Stems/Bass.wav" },
+    { "id": "tension", "path": "Audio/Stems/Tension.wav", "note": "第 2 段階（HP 48 以下）で追加" },
+    { "id": "victory", "path": "Audio/Stingers/Victory.wav", "note": "撃破時の Stinger" }
+  ],
+  "parameters": [
+    { "id": "boss_hp", "type": "integer", "min": 0, "max": 100, "default": 100, "note": "ボスの残り HP（%）。ゲーム側で 0〜100 に換算して送る" }
+  ],
+  "triggers": [
+    { "id": "boss_defeated", "note": "ボスを撃破した" }
+  ],
+  "segments": [
+    { "id": "battle_loop", "lengthBars": 8, "loopBars": [1, 8], "note": "全ステム共通の 8 小節ループ。ステムは同じ開始位置・長さで書き出す" },
+    { "id": "victory_tail", "lengthBars": 2, "note": "撃破後の区間。レイヤーは鳴らさず Victory の Stinger だけを聴かせる" }
+  ],
+  "layers": [
+    { "id": "base", "segment": "battle_loop", "stem": "base" },
+    { "id": "drums", "segment": "battle_loop", "stem": "drums" },
+    { "id": "bass", "segment": "battle_loop", "stem": "bass" },
+    { "id": "tension", "segment": "battle_loop", "stem": "tension" }
+  ],
+  "states": [
+    { "id": "battle", "segment": "battle_loop", "layers": ["base", "drums", "bass"] },
+    { "id": "victory", "segment": "victory_tail" }
+  ],
+  "initialState": "battle",
+  "transitions": [
+    {
+      "id": "defeat",
+      "from": "battle",
+      "to": "victory",
+      "when": { "trigger": "boss_defeated" },
+      "sync": "nextBar",
+      "priority": 100,
+      "fadeOutMs": 250,
+      "stinger": "victory",
+      "note": "最優先。同じ小節線に予約されていた Tension の追加は取り消される"
+    }
+  ],
+  "layerRules": [
+    {
+      "layer": "tension",
+      "states": ["battle"],
+      "when": { "parameter": "boss_hp", "atMost": 48 },
+      "hysteresis": 2,
+      "sync": "nextBar",
+      "fadeInMs": 0,
+      "fadeOutMs": 500,
+      "note": "HP 48 以下で次の小節頭から追加し、回復して 50 を超えたら外す"
+    }
+  ],
+  "stingers": [
+    { "id": "victory", "stem": "victory" }
+  ]
+}

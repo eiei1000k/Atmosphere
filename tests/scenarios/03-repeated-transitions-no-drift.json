@@ -1,0 +1,127 @@
+{
+  "format": "atmosphere.scenario",
+  "version": 1,
+  "name": "DEV-001: 連続した遷移要求で拍ずれが発生しない",
+  "note": "93.7 BPM（1 小節が整数フレームにならない）で、毎小節の途中に遷移を要求する。各遷移は曲頭から数えた小節線ちょうどで起きる。",
+  "project": "../fixtures/projects/alternating-93.7bpm.improj",
+  "blockSize": 333,
+  "until": {
+    "bar": 10
+  },
+  "events": [
+    {
+      "at": {
+        "bar": 1,
+        "beat": 2.5
+      },
+      "trigger": "go"
+    },
+    {
+      "at": {
+        "bar": 2,
+        "beat": 2.5
+      },
+      "trigger": "back"
+    },
+    {
+      "at": {
+        "bar": 3,
+        "beat": 2.5
+      },
+      "trigger": "go"
+    },
+    {
+      "at": {
+        "bar": 4,
+        "beat": 2.5
+      },
+      "trigger": "back"
+    },
+    {
+      "at": {
+        "bar": 5,
+        "beat": 2.5
+      },
+      "trigger": "go"
+    },
+    {
+      "at": {
+        "bar": 6,
+        "beat": 2.5
+      },
+      "trigger": "back"
+    },
+    {
+      "at": {
+        "bar": 7,
+        "beat": 2.5
+      },
+      "trigger": "go"
+    },
+    {
+      "at": {
+        "bar": 8,
+        "beat": 2.5
+      },
+      "trigger": "back"
+    }
+  ],
+  "expect": [
+    {
+      "event": "stateChanged",
+      "name": "second",
+      "at": {
+        "bar": 2
+      }
+    },
+    {
+      "event": "stateChanged",
+      "name": "first",
+      "at": {
+        "bar": 3
+      }
+    },
+    {
+      "event": "stateChanged",
+      "name": "second",
+      "at": {
+        "bar": 4
+      }
+    },
+    {
+      "event": "stateChanged",
+      "name": "first",
+      "at": {
+        "bar": 5
+      }
+    },
+    {
+      "event": "stateChanged",
+      "name": "second",
+      "at": {
+        "bar": 6
+      }
+    },
+    {
+      "event": "stateChanged",
+      "name": "first",
+      "at": {
+        "bar": 7
+      }
+    },
+    {
+      "event": "stateChanged",
+      "name": "second",
+      "at": {
+        "bar": 8
+      }
+    },
+    {
+      "event": "stateChanged",
+      "name": "first",
+      "at": {
+        "bar": 9
+      }
+    }
+  ]
+}

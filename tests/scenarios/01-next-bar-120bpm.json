@@ -1,0 +1,17 @@
+{
+  "format": "atmosphere.scenario",
+  "version": 1,
+  "name": "受け入れ条件①: 曲頭直後の NextBar 要求",
+  "note": "48 kHz・120 BPM・4/4 で、曲頭直後（1 フレーム目）に送った NextBar 要求が 96,000 フレーム目で発火する。",
+  "project": "../fixtures/projects/grid-120bpm.improj",
+  "until": { "bar": 3 },
+  "events": [
+    { "at": { "frame": 1 }, "trigger": "go" }
+  ],
+  "expect": [
+    { "event": "transitionScheduled", "name": "go", "at": { "frame": 1 } },
+    { "event": "segmentStarted", "name": "seg_b", "at": { "frame": 96000 } },
+    { "event": "stateChanged", "name": "second", "at": { "frame": 96000 } },
+    { "event": "layerOn", "name": "b", "at": { "frame": 96000 } }
+  ]
+}

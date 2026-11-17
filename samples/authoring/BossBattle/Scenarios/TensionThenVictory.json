@@ -1,0 +1,22 @@
+{
+  "format": "atmosphere.scenario",
+  "version": 1,
+  "name": "Tension の追加後に撃破",
+  "note": "HP 48 で Tension が次小節から入り、撃破は 2 小節後。Tension は Victory への遷移で止まる。",
+  "project": "../BossBattle.improj",
+  "until": { "bar": 7 },
+  "events": [
+    { "at": { "bar": 3, "beat": 3 }, "parameter": "boss_hp", "value": 48 },
+    { "at": { "bar": 4, "beat": 2 }, "parameter": "boss_hp", "value": 49, "note": "ヒステリシス内なので Tension は維持" },
+    { "at": { "bar": 5, "beat": 2 }, "trigger": "boss_defeated" }
+  ],
+  "expect": [
+    { "event": "layerOn", "name": "tension", "at": { "bar": 4 } },
+    { "event": "layerOff", "name": "tension", "at": { "bar": 6 } },
+    { "event": "stateChanged", "name": "victory", "at": { "bar": 6 } },
+    { "event": "stingerStarted", "name": "victory", "at": { "bar": 6 } }
+  ],
+  "expectAbsent": [
+    { "event": "layerScheduled", "name": "tension", "at": { "bar": 4, "beat": 2 } }
+  ]
+}

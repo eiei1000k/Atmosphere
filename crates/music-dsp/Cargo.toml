@@ -1,0 +1,12 @@
+[package]
+name = "music-dsp"
+description = "Atmosphere ミキサー: PCM ミックス、ゲイン、フェード、ループ"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

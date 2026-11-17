@@ -1,0 +1,18 @@
+{
+  "format": "atmosphere.scenario",
+  "version": 1,
+  "name": "小節線ちょうど・直前・直後の要求",
+  "note": "同期点は「要求位置以上で最初の境界」。境界ちょうどの要求はその境界で実行する。",
+  "project": "../fixtures/projects/grid-120bpm.improj",
+  "until": { "bar": 5 },
+  "events": [
+    { "at": { "frame": 96000 }, "trigger": "go", "note": "小節線ちょうど → 同じ小節線" },
+    { "at": { "frame": 191999 }, "trigger": "back", "note": "1 フレーム前 → 192,000" },
+    { "at": { "frame": 192001 }, "trigger": "go", "note": "1 フレーム後 → 288,000" }
+  ],
+  "expect": [
+    { "event": "stateChanged", "name": "second", "at": { "frame": 96000 } },
+    { "event": "stateChanged", "name": "first", "at": { "frame": 192000 } },
+    { "event": "stateChanged", "name": "second", "at": { "frame": 288000 } }
+  ]
+}

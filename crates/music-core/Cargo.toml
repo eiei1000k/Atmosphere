@@ -1,0 +1,13 @@
+[package]
+name = "music-core"
+description = "Atmosphere 再生コア: 音楽時計、状態遷移、同期スケジューラー"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+music-models.workspace = true
+
+[lints]
+workspace = true

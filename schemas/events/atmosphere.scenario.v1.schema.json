@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eiei1000k/Atmosphere/schemas/events/atmosphere.scenario.v1.schema.json",
+  "title": "Atmosphere scenario v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "name",
+    "project",
+    "until"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "const": "atmosphere.scenario"
+    },
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string",
+      "description": "説明（任意）"
+    },
+    "project": {
+      "type": "string",
+      "description": "シナリオファイルからの相対パス"
+    },
+    "blockSize": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 256
+    },
+    "until": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "frame・seconds・bar（+beat）のいずれか1つ。小節・拍は1始まり",
+      "properties": {
+        "frame": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bar": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "beat": {
+          "type": "number",
+          "minimum": 1
+        },
+        "offsetFrames": {
+          "type": "integer"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "frame"
+          ]
+        },
+        {
+          "required": [
+            "seconds"
+          ]
+        },
+        {
+          "required": [
+            "bar"
+          ]
+        }
+      ]
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "frame・seconds・bar（+beat）のいずれか1つ。小節・拍は1始まり",
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "bar": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "beat": {
+                "type": "number",
+                "minimum": 1
+              },
+              "offsetFrames": {
+                "type": "integer"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "frame"
+                ]
+              },
+              {
+                "required": [
+                  "seconds"
+                ]
+              },
+              {
+                "required": [
+                  "bar"
+                ]
+              }
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "parameter": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "value": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "trigger"
+            ]
+          },
+          {
+            "required": [
+              "parameter",
+              "value"
+            ]
+          }
+        ]
+      }
+    },
+    "expect": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "enum": [
+              "parameterChanged",
+              "triggerReceived",
+              "transitionScheduled",
+              "transitionReplaced",
+              "transitionIgnored",
+              "transitionCancelled",
+              "transitionDeferred",
+              "segmentStarted",
+              "stateChanged",
+              "layerScheduled",
+              "layerOn",
+              "layerOff",
+              "layerCancelled",
+              "stingerScheduled",
+              "stingerStarted",
+              "stingerDropped"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "frame・seconds・bar（+beat）のいずれか1つ。小節・拍は1始まり",
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "bar": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "beat": {
+                "type": "number",
+                "minimum": 1
+              },
+              "offsetFrames": {
+                "type": "integer"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "frame"
+                ]
+              },
+              {
+                "required": [
+                  "seconds"
+                ]
+              },
+              {
+                "required": [
+                  "bar"
+                ]
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "expectAbsent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event"
+        ],
+        "properties": {
+          "event": {
+            "enum": [
+              "parameterChanged",
+              "triggerReceived",
+              "transitionScheduled",
+              "transitionReplaced",
+              "transitionIgnored",
+              "transitionCancelled",
+              "transitionDeferred",
+              "segmentStarted",
+              "stateChanged",
+              "layerScheduled",
+              "layerOn",
+              "layerOff",
+              "layerCancelled",
+              "stingerScheduled",
+              "stingerStarted",
+              "stingerDropped"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "frame・seconds・bar（+beat）のいずれか1つ。小節・拍は1始まり",
+            "properties": {
+              "frame": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "bar": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "beat": {
+                "type": "number",
+                "minimum": 1
+              },
+              "offsetFrames": {
+                "type": "integer"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "frame"
+                ]
+              },
+              {
+                "required": [
+                  "seconds"
+                ]
+              },
+              {
+                "required": [
+                  "bar"
+                ]
+              }
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    }
+  }
+}

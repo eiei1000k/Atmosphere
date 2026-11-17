@@ -1,0 +1,5 @@
+[toolchain]
+# 検証済みの版に固定する。更新時は CI と docs/compatibility/ を合わせて更新すること。
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

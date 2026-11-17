@@ -1,0 +1,640 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eiei1000k/Atmosphere/schemas/project/atmosphere.project.v1.schema.json",
+  "title": "Atmosphere project (.improj) v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "name",
+    "tempo",
+    "segments",
+    "states",
+    "initialState"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "const": "atmosphere.project"
+    },
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string",
+      "description": "説明（任意）"
+    },
+    "sampleRate": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 48000
+    },
+    "tempo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bpm"
+      ],
+      "properties": {
+        "bpm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 999,
+          "description": "四分音符基準のBPM"
+        },
+        "timeSignature": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 32
+            },
+            {
+              "enum": [
+                1,
+                2,
+                4,
+                8,
+                16,
+                32
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [
+            4,
+            4
+          ]
+        }
+      }
+    },
+    "key": {
+      "type": "string"
+    },
+    "stems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "path": {
+            "type": "string",
+            "description": "プロジェクトファイルからの相対パス"
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "type": {
+            "enum": [
+              "float",
+              "integer",
+              "boolean"
+            ]
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "default": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "triggers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "lengthBars"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "lengthBars": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "loopBars": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "1始まり・両端を含む小節範囲"
+          },
+          "markers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "bar"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+$"
+                },
+                "bar": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "beat": {
+                  "type": "number",
+                  "minimum": 1,
+                  "default": 1
+                }
+              }
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "segment",
+          "stem"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "segment": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "stem": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "gainDb": {
+            "type": "number",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "states": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "segment"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "segment": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$"
+            }
+          },
+          "minDwellBars": {
+            "type": "number",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "initialState": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "transitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "to",
+          "when"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "from": {
+            "type": "string",
+            "description": "状態ID。省略または \"*\" ですべての状態から"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "{\"trigger\": id} または {\"parameter\": id, \"atLeast\" | \"atMost\": 値}",
+            "properties": {
+              "trigger": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$"
+              },
+              "parameter": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$"
+              },
+              "atLeast": {
+                "type": "number"
+              },
+              "atMost": {
+                "type": "number"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "trigger"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "parameter"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atLeast"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atMost"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "parameter",
+                  "atLeast"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "trigger"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atMost"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "parameter",
+                  "atMost"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "trigger"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atLeast"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "sync": {
+            "type": "string",
+            "pattern": "^(immediate|nextBeat|nextBar|nextPhrase:[1-9][0-9]*|marker:[A-Za-z0-9_.-]+)$",
+            "default": "nextBar",
+            "description": "immediate / nextBeat / nextBar / nextPhrase:<小節数> / marker:<id>"
+          },
+          "priority": {
+            "type": "integer",
+            "default": 0
+          },
+          "hysteresis": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fadeOutMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fadeInMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "stinger": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "layerRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "layer",
+          "when"
+        ],
+        "properties": {
+          "layer": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$"
+            }
+          },
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "{\"trigger\": id} または {\"parameter\": id, \"atLeast\" | \"atMost\": 値}",
+            "properties": {
+              "trigger": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$"
+              },
+              "parameter": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$"
+              },
+              "atLeast": {
+                "type": "number"
+              },
+              "atMost": {
+                "type": "number"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "trigger"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "parameter"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atLeast"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atMost"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "parameter",
+                  "atLeast"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "trigger"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atMost"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "parameter",
+                  "atMost"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "trigger"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "atLeast"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "hysteresis": {
+            "type": "number",
+            "minimum": 0
+          },
+          "sync": {
+            "type": "string",
+            "pattern": "^(immediate|nextBeat|nextBar|nextPhrase:[1-9][0-9]*|marker:[A-Za-z0-9_.-]+)$",
+            "default": "nextBar",
+            "description": "immediate / nextBeat / nextBar / nextPhrase:<小節数> / marker:<id>"
+          },
+          "fadeInMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fadeOutMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "stingers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "stem"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "stem": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "gainDb": {
+            "type": "number",
+            "default": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "説明（任意）"
+          }
+        }
+      }
+    },
+    "stingerRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "trigger",
+          "stinger"
+        ],
+        "properties": {
+          "trigger": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "stinger": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+$"
+            }
+          },
+          "sync": {
+            "type": "string",
+            "pattern": "^(immediate|nextBeat|nextBar|nextPhrase:[1-9][0-9]*|marker:[A-Za-z0-9_.-]+)$",
+            "default": "nextBar",
+            "description": "immediate / nextBeat / nextBar / nextPhrase:<小節数> / marker:<id>"
+          }
+        }
+      }
+    }
+  }
+}

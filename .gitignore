@@ -1,0 +1,19 @@
+# Rust
+/target/
+/dist/
+
+# .NET（制作アプリ）
+apps/**/bin/
+apps/**/obj/
+*.user
+.vs/
+
+# エディター・OS
+.idea/
+.vscode/
+.DS_Store
+
+# オフライン実行器の出力・生成した試験素材
+/out/
+/tests/fixtures/generated/
+**/Cache/

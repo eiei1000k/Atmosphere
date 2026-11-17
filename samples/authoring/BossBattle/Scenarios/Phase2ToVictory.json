@@ -1,0 +1,23 @@
+{
+  "format": "atmosphere.scenario",
+  "version": 1,
+  "name": "第 2 段階から撃破まで",
+  "note": "HP が 48 まで下がった直後、Tension が入る小節線より前に撃破された場合は Victory を優先する。",
+  "project": "../BossBattle.improj",
+  "until": { "bar": 6 },
+  "events": [
+    { "at": { "bar": 2 }, "parameter": "boss_hp", "value": 70, "note": "第 1 段階の被弾" },
+    { "at": { "bar": 3, "beat": 3 }, "parameter": "boss_hp", "value": 48, "note": "第 2 段階へ。Tension は 4 小節目の頭に予約される" },
+    { "at": { "bar": 3, "beat": 4.5 }, "trigger": "boss_defeated", "note": "予約した小節線の直前に撃破" }
+  ],
+  "expect": [
+    { "event": "layerScheduled", "name": "tension", "at": { "bar": 3, "beat": 3 } },
+    { "event": "transitionScheduled", "name": "defeat", "at": { "bar": 3, "beat": 4.5 } },
+    { "event": "layerCancelled", "name": "tension" },
+    { "event": "stateChanged", "name": "victory", "at": { "bar": 4 } },
+    { "event": "stingerStarted", "name": "victory", "at": { "bar": 4 } }
+  ],
+  "expectAbsent": [
+    { "event": "layerOn", "name": "tension" }
+  ]
+}

@@ -1,0 +1,17 @@
+[package]
+name = "music-runtime"
+description = "Atmosphere 再生ランタイム: コア・DSP・素材・デコーダーの組み立て"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+music-models.workspace = true
+music-core.workspace = true
+music-dsp.workspace = true
+music-project.workspace = true
+music-decode.workspace = true
+
+[lints]
+workspace = true

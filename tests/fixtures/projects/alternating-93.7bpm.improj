@@ -1,0 +1,33 @@
+{
+  "format": "atmosphere.project",
+  "version": 1,
+  "name": "Alternating 93.7 BPM",
+  "note": "DEV-001 用。小数 BPM（1 小節 ≒ 122,945.6 フレーム）で遷移を繰り返しても拍ずれしないことを確認する。",
+  "sampleRate": 48000,
+  "tempo": { "bpm": 93.7, "timeSignature": [4, 4] },
+  "stems": [
+    { "id": "a", "path": "../audio/a.wav" },
+    { "id": "b", "path": "../audio/b.wav" }
+  ],
+  "triggers": [
+    { "id": "go" },
+    { "id": "back" }
+  ],
+  "segments": [
+    { "id": "seg_a", "lengthBars": 4, "loopBars": [1, 4] },
+    { "id": "seg_b", "lengthBars": 4, "loopBars": [1, 4] }
+  ],
+  "layers": [
+    { "id": "a", "segment": "seg_a", "stem": "a" },
+    { "id": "b", "segment": "seg_b", "stem": "b" }
+  ],
+  "states": [
+    { "id": "first", "segment": "seg_a", "layers": ["a"] },
+    { "id": "second", "segment": "seg_b", "layers": ["b"] }
+  ],
+  "initialState": "first",
+  "transitions": [
+    { "id": "go", "from": "first", "to": "second", "when": { "trigger": "go" }, "sync": "nextBar" },
+    { "id": "back", "from": "second", "to": "first", "when": { "trigger": "back" }, "sync": "nextBar" }
+  ]
+}

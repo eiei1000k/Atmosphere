@@ -1,0 +1,10 @@
+{
+  "format": "atmosphere.graph-layout",
+  "version": 1,
+  "note": "制作アプリの状態グラフ画面の表示情報のみ。状態・遷移の定義は BossBattle.improj が唯一の定義元。",
+  "project": "../BossBattle.improj",
+  "nodes": {
+    "battle": { "x": 0, "y": 0 },
+    "victory": { "x": 360, "y": 0 }
+  }
+}
