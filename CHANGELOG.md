@@ -7,6 +7,10 @@
 
 ### 追加
 
+- `iamf-sys`: AOMedia libiamf の FFI と安全な包み（`decode` / `probe` / `Decoder`）。
+  `IAMF_LIB_DIR`（ビルド済み）か `IAMF_SOURCE_DIR`（CMake でビルド）でリンクし、無ければ無効のままビルドできる
+- `atmosphere-offline`: `iamf-info` / `iamf-render`（stereo・binaural・5.1〜9.1.6・7.1.4 ほか、`--mix`・`--rate`・リミッター・ラウドネス指定）
+- IAMF 試験素材 3 本（libiamf の試験ベクター、ステレオ PCM・3 次アンビソニックス Opus・スケーラブル 5.1 Opus）
 - Cargo Workspace（Rust 1.97.0 固定、Edition 2024）
 - `music-models`: 誤差の蓄積しない音楽グリッド（有理数演算・絶対拍番号基準）、同期点
 - `music-core`: 状態遷移・レイヤー規則・Stinger のスケジューラー
