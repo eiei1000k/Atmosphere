@@ -5,7 +5,16 @@
 
 ## [未リリース]
 
-### 追加
+### 追加（段階③ IAMF 成立性）
+
+- `iamf-backend`: IAMF の OBU・記述子・パラメーターブロックの解析、LPCM の復号、
+  ミックスゲイン（Step / Linear / Bezier）とトリミング、ROAR（`aom-roar` 1.1.0）による
+  ステレオ・各スピーカー配置・バイノーラル描画、試験用の最小書き出し
+- `audio-validator`: `info` / `decode` / `compare` / `conformance`
+- libiamf の公式準拠試験ベクター 8 種・10 照合（取得スクリプトと SHA-256 付きの一覧）。すべて合格
+- 文書: `docs/architecture/iamf.md`、`docs/compatibility/iamf-conformance.md`、`third_party/README.md`
+
+### 追加（段階①②）
 
 - Cargo Workspace（Rust 1.97.0 固定、Edition 2024）
 - `music-models`: 誤差の蓄積しない音楽グリッド（有理数演算・絶対拍番号基準）、同期点

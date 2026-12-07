@@ -1,0 +1,147 @@
+{
+  "source": "https://github.com/AOMediaCodec/libiamf",
+  "commit": "67eaf127c78e4ca02f84c187a1511e731a459ad4",
+  "license": "BSD-3-Clause-Clear + Alliance for Open Media Patent License 1.0（libiamf の LICENSE / PATENTS）",
+  "note": "libiamf の tests/ にある公式準拠試験ベクターから、段階③の対応範囲（LPCM・チャンネルベース単一層）を選んだもの。ファイルは tools/audio-validator/fetch-conformance.sh で取得する。",
+  "vectors": [
+    {
+      "id": "test_000201",
+      "description": "ステレオ・LPCM 16 bit・パラメーターブロックなし",
+      "file": "test_000201.iamf",
+      "sha256": "bb9a20de5379a3860c2b7f0ba1b7ef53cb254774cd821a84145b582f2f5cecbe",
+      "checks": [
+        {
+          "target": "stereo",
+          "mix": 42,
+          "reference": "test_000201_rendered_id_42_sub_mix_0_layout_0.wav",
+          "sha256": "eaf0197d69870ed924dbb0686f5f7e90e77971ee9a647d98930703d939dcf73d",
+          "maxDiffLsb16": 0,
+          "note": "変換なしの経路はビット完全一致を求める"
+        }
+      ]
+    },
+    {
+      "id": "test_000002",
+      "description": "ステレオ・16 kHz・何もしないパラメーターブロック・末尾トリミング",
+      "file": "test_000002.iamf",
+      "sha256": "f14f7a55a4e6f3919c67364dfbcfc2a2f754b869438182477d4e8fc6acb69f2a",
+      "checks": [
+        {
+          "target": "stereo",
+          "mix": 42,
+          "reference": "test_000002_rendered_id_42_sub_mix_0_layout_0.wav",
+          "sha256": "ff8c679813805b3bf2d6f5a693a50de2663bef9a070014ea18a003af8bc4f02a",
+          "maxDiffLsb16": 0
+        }
+      ]
+    },
+    {
+      "id": "test_000029",
+      "description": "ステレオ・64 サンプル/フレーム・パラメーターブロック",
+      "file": "test_000029.iamf",
+      "sha256": "38529bd6fb6d3280302edee3adf6a26392e13ead7c097e3a801619a445198b5f",
+      "checks": [
+        {
+          "target": "stereo",
+          "mix": 42,
+          "reference": "test_000029_rendered_id_42_sub_mix_0_layout_0.wav",
+          "sha256": "cfadd51329b8ef32e2e41a5b4dc986f6a85ab80762ff3a8ae1fb7053b0f6447b",
+          "maxDiffLsb16": 0
+        }
+      ]
+    },
+    {
+      "id": "test_000064",
+      "description": "ステレオ・要素ミックスゲインの既定値 +3 dB",
+      "file": "test_000064.iamf",
+      "sha256": "63207d220803c6c577c30d4ecfea7c59de8fa6634c0e7658f01332d420ab8bef",
+      "checks": [
+        {
+          "target": "stereo",
+          "mix": 42,
+          "reference": "test_000064_rendered_id_42_sub_mix_0_layout_0.wav",
+          "sha256": "d152da346fa113b3188d54314f5210f54de9eba1df202f95343546fda5f84e7c",
+          "maxDiffLsb16": 1.5,
+          "note": "ゲインの計算で 16 bit の丸めがずれる分を許容"
+        }
+      ]
+    },
+    {
+      "id": "test_000400",
+      "description": "Base プロファイル・ステレオ 2 要素のミックス（各 −3 dB）",
+      "file": "test_000400.iamf",
+      "sha256": "030e2c34be3a1661daa21cd5026fe3aaf15fa1de98226d21333fa81228a0ac73",
+      "checks": [
+        {
+          "target": "stereo",
+          "mix": 42,
+          "reference": "test_000400_rendered_id_42_sub_mix_0_layout_0.wav",
+          "sha256": "8cacc3ec74374c1da4c832fc02074678f80a6e417628c11774ad2387b9edfcf4",
+          "maxDiffLsb16": 1.5
+        }
+      ]
+    },
+    {
+      "id": "test_000203",
+      "description": "5.1 の要素",
+      "file": "test_000203.iamf",
+      "sha256": "c25ce0d9456477b9e4dd659689c92ff3ab1ae8fd55fc46ff6dbfabdfa0b51306",
+      "checks": [
+        {
+          "target": "5.1",
+          "mix": 42,
+          "reference": "test_000203_rendered_id_42_sub_mix_0_layout_1.wav",
+          "sha256": "4cdb2acacd778fd471efb5ff532aae32a01dbe0fd1a0ab38efa675b6c73f33d0",
+          "maxDiffLsb16": 0,
+          "note": "チャンネル順の並べ替えの確認"
+        },
+        {
+          "target": "stereo",
+          "mix": 42,
+          "reference": "test_000203_rendered_id_42_sub_mix_0_layout_0.wav",
+          "sha256": "e65c76578d78dd96188c48108314f4c926e79d79300cfdf35bf6b0b63581c13e",
+          "maxDiffLsb16": 1.5,
+          "note": "5.1 → ステレオのダウンミックス"
+        }
+      ]
+    },
+    {
+      "id": "test_000208",
+      "description": "7.1.4 の要素",
+      "file": "test_000208.iamf",
+      "sha256": "f321444ce0569719fe71243aef6db209961be1f3b28910cbd8f081f382ec433c",
+      "checks": [
+        {
+          "target": "7.1.4",
+          "mix": 42,
+          "reference": "test_000208_rendered_id_42_sub_mix_0_layout_1.wav",
+          "sha256": "c7347530ef8d73b1cd393545f246b0e1efa3a310fb0557d6104aade119af0f61",
+          "maxDiffLsb16": 0
+        },
+        {
+          "target": "stereo",
+          "mix": 42,
+          "reference": "test_000208_rendered_id_42_sub_mix_0_layout_0.wav",
+          "sha256": "c2a2d784d739e6195e1335ea7ebb2cc7818404c316ac873f7a53265c53c3c49a",
+          "maxDiffLsb16": 1.5,
+          "note": "7.1.4 → ステレオ。正解はフルスケールを超える 6 サンプルが頭打ち"
+        }
+      ]
+    },
+    {
+      "id": "test_001102",
+      "description": "Base-Advanced プロファイル・ステレオ要素のバイノーラル描画（ワールドロック）",
+      "file": "test_001102.iamf",
+      "sha256": "43319269a46a8d32370bf318c85af146444f30293e45e144db8e2a8376d8afc1",
+      "checks": [
+        {
+          "target": "binaural",
+          "mix": 42,
+          "reference": "test_001102_rendered_binaural.wav",
+          "sha256": "c88bf26f06d465b47e86ad798eeffeb2e06b461d8fb558a08c3c7f9d633b2277",
+          "maxDiffLsb16": 1.5
+        }
+      ]
+    }
+  ]
+}

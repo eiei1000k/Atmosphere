@@ -16,4 +16,6 @@ apps/**/obj/
 # オフライン実行器の出力・生成した試験素材
 /out/
 /tests/fixtures/generated/
+# 公式準拠試験ベクター（tools/audio-validator/fetch-conformance.sh で取得）
+/tests/fixtures/iamf/conformance/
 **/Cache/
