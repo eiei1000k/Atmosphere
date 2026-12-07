@@ -1,4 +1,7 @@
-//! IAMF（Eclipsa Audio）の復号と描画。libiamf なしでビルドしたときは何もしない。
+//! libiamf（iamf-sys）経由の IAMF 復号と描画。
+//!
+//! 素材は `tools/audio-validator/fetch-conformance.sh` で `tests/fixtures/iamf/conformance/` へ取得する。
+//! libiamf なしでビルドしたとき、または素材が無いときは何もしない。
 
 use std::path::{Path, PathBuf};
 
@@ -7,13 +10,13 @@ use iamf_sys::{CodecId, ElementKind, ffi};
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/fixtures/iamf")
+        .join("../../tests/fixtures/iamf/conformance")
         .join(name)
 }
 
 const FIXTURES: [&str; 3] = ["test_000002.iamf", "test_000046.iamf", "test_000061.iamf"];
 
-/// libiamf が無い、または試験素材（Git LFS）が取得されていなければ飛ばす。
+/// libiamf が無い、または試験素材が取得されていなければ飛ばす。
 fn skip() -> bool {
     if !iamf_sys::is_available() {
         eprintln!("libiamf なしでビルドされているため IAMF の試験を飛ばします");
@@ -21,9 +24,11 @@ fn skip() -> bool {
     }
     for name in FIXTURES {
         match std::fs::read(fixture(name)) {
-            Ok(data) if !data.starts_with(b"version https://git-lfs") => {}
-            _ => {
-                eprintln!("IAMF 試験素材 {name} が無い（または Git LFS 未取得）ため飛ばします");
+            Ok(_) => {}
+            Err(_) => {
+                eprintln!(
+                    "IAMF 試験素材 {name} が無いため飛ばします（tools/audio-validator/fetch-conformance.sh で取得）"
+                );
                 return true;
             }
         }

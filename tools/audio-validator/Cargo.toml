@@ -1,0 +1,24 @@
+[package]
+name = "audio-validator"
+description = "Atmosphere 音声検証ツール: IAMF の解析・デコード、WAV の比較、公式準拠試験ベクターとの照合"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "audio_validator"
+path = "src/lib.rs"
+
+[[bin]]
+name = "audio-validator"
+path = "src/main.rs"
+
+[dependencies]
+iamf-backend.workspace = true
+hound.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
