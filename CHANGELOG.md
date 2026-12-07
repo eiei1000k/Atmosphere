@@ -13,6 +13,10 @@
 - `audio-validator`: `info` / `decode` / `compare` / `conformance`
 - libiamf の公式準拠試験ベクター 8 種・10 照合（取得スクリプトと SHA-256 付きの一覧）。すべて合格
 - 文書: `docs/architecture/iamf.md`、`docs/compatibility/iamf-conformance.md`、`third_party/README.md`
+- `iamf-sys`: AOMedia libiamf の FFI と安全な包み（`decode` / `probe` / `Decoder`）。
+  `IAMF_LIB_DIR`（ビルド済み）か `IAMF_SOURCE_DIR`（CMake でビルド）でリンクし、無ければ無効のままビルドできる
+- `atmosphere-offline`: `iamf-info` / `iamf-render`（stereo・binaural・5.1〜9.1.6・7.1.4 ほか、`--mix`・`--rate`・リミッター・ラウドネス指定）
+- 照合一覧に `extraFiles`（照合はせず他の試験で使う素材: 3 次アンビソニックス Opus・スケーラブル 5.1 Opus）
 
 ### 追加（段階①②）
 

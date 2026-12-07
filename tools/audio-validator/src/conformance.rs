@@ -19,7 +19,19 @@ pub struct Manifest {
     pub license: String,
     #[serde(default)]
     pub note: Option<String>,
+    /// 照合はせず、取得だけする素材（`iamf-sys` の試験など、`iamf-backend` の対応範囲外のもの）。
+    #[serde(default)]
+    pub extra_files: Vec<ExtraFile>,
     pub vectors: Vec<Vector>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExtraFile {
+    pub file: String,
+    pub sha256: String,
+    #[serde(default)]
+    pub description: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize)]

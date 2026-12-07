@@ -12,7 +12,7 @@ Unity 向けの IAMF（Eclipsa Audio）対応インタラクティブミュー�
 |---|---|---|
 | ① 音楽同期 | `music-core`・`hosts/offline`・`tests/scenarios` | 完了。48kHz・120 BPM・4/4 で曲頭直後の NextBar 要求が 96,000 フレーム目で発火 |
 | ② ステム再生 | `music-dsp`・`music-decode`・`music-runtime` | オフライン描画まで完了。デスクトップ試聴（CPAL）は未着手 |
-| ③ IAMF 成立性 | `iamf-backend`・`tools/audio-validator` | LPCM・チャンネルベースのデコードと、ステレオ / 各スピーカー配置 / バイノーラル描画。公式準拠試験ベクター 10 照合に合格。ストリーミング・シーク・ループは未着手 |
+| ③ IAMF 成立性 | `iamf-backend`・`iamf-sys`・`tools/audio-validator` | LPCM・チャンネルベースのデコードと、ステレオ / 各スピーカー配置 / バイノーラル描画。公式準拠試験ベクター 10 照合に合格。`iamf-sys`（libiamf 経由）で Opus / FLAC / AAC・Ambisonics・スケーラブル構成もオフライン描画可。ストリーミング・シーク・ループは未着手 |
 | ④ Unity 成立性 | `music-ffi`・`bindings`・`integrations/unity` | 未着手 |
 | ⑤ 制作・書き出し | `music-project`（済）・`music-bank`・`bank-compiler`・`apps/authoring` | 編集形式 `.improj` v1 の読込・検証のみ完了 |
 | ⑥ 公開品質 | `music-stream`・`packaging`・CI | CI（Rust）のみ |
@@ -68,6 +68,26 @@ cargo run --release -p audio-validator -- info <file.iamf>
 cargo run --release -p audio-validator -- decode <file.iamf> --layout binaural --out out/binaural.wav
 ```
 
+### libiamf 経由の描画（Opus / FLAC / AAC・Ambisonics など、`iamf-sys`）
+
+[libiamf](https://github.com/AOMediaCodec/libiamf) を共有ライブラリとしてリンクすると、`iamf-backend` が未対応の素材も
+オフライン実行器で描画できる。libiamf が無くてもビルドと試験は通る（この機能だけ無効になり、該当する試験は飛ばされる）。
+
+```sh
+# A. ソースからビルドしてリンクする（CMake 3.28 以上。初回はコーデックを取得して数分かかる）
+git clone https://github.com/AOMediaCodec/libiamf ../libiamf
+git -C ../libiamf submodule update --init --recursive
+export IAMF_SOURCE_DIR=$PWD/../libiamf
+# B. ビルド済みを使う（libiamf.so / libiamf.dylib / iamf.dll + iamf.lib のあるディレクトリ）
+export IAMF_LIB_DIR=/path/to/libiamf/lib
+
+tools/audio-validator/fetch-conformance.sh   # 試験素材の取得（初回のみ）
+cargo run --release -p atmosphere-offline -- iamf-info tests/fixtures/iamf/conformance/test_000046.iamf
+# 配置を複数指定すると out/hoa.stereo.wav、out/hoa.binaural.wav のように分けて書き出す
+cargo run --release -p atmosphere-offline -- iamf-render tests/fixtures/iamf/conformance/test_000046.iamf \
+  --out out/hoa.wav --layout stereo,binaural,7.1.4
+```
+
 詳細は [IAMF 対応](docs/architecture/iamf.md)。
 
 ## 構成
@@ -81,6 +101,7 @@ crates/
   music-dsp/       ミキサー（ゲイン、フェード、ループ）
   music-runtime/   コア・DSP・素材の組み立て、仮音源
   iamf-backend/    IAMF の解析・LPCM デコード・ROAR による描画
+  iamf-sys/        libiamf（IAMF 復号・描画）の FFI と最小限の安全な包み
 hosts/offline/     オフライン実行器（atmosphere-offline）
 tools/audio-validator/  IAMF の解析・デコード、WAV 比較、公式準拠試験ベクターとの照合
 tests/
@@ -91,7 +112,7 @@ schemas/           .improj とシナリオの JSON Schema
 docs/              設計・形式・対応表
 ```
 
-空のディレクトリ（`iamf-sys`、`music-ffi`、`integrations/unity` など）は後続段階で実装する。
+空のディレクトリ（`music-ffi`、`integrations/unity` など）は後続段階で実装する。
 
 ## 文書
 
