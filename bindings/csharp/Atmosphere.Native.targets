@@ -1,0 +1,24 @@
+<Project>
+  <!--
+    ビルド時に Rust のネイティブライブラリ（crates/music-ffi）を cargo でビルドし、出力フォルダーへ置く。
+    cargo を呼ばずに既存のライブラリだけ使う場合: -p:AtmosphereSkipCargo=true
+  -->
+  <PropertyGroup>
+    <AtmosphereRepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../'))</AtmosphereRepoRoot>
+    <AtmosphereCargoProfile Condition="'$(AtmosphereCargoProfile)' == '' and '$(Configuration)' == 'Release'">release</AtmosphereCargoProfile>
+    <AtmosphereCargoProfile Condition="'$(AtmosphereCargoProfile)' == ''">debug</AtmosphereCargoProfile>
+    <AtmosphereCargoFlags Condition="'$(AtmosphereCargoProfile)' == 'release'">--release</AtmosphereCargoFlags>
+    <AtmosphereNativeName Condition="$([MSBuild]::IsOSPlatform('Windows'))">atmosphere.dll</AtmosphereNativeName>
+    <AtmosphereNativeName Condition="$([MSBuild]::IsOSPlatform('OSX'))">libatmosphere.dylib</AtmosphereNativeName>
+    <AtmosphereNativeName Condition="'$(AtmosphereNativeName)' == ''">libatmosphere.so</AtmosphereNativeName>
+    <AtmosphereNativePath>$(AtmosphereRepoRoot)target/$(AtmosphereCargoProfile)/$(AtmosphereNativeName)</AtmosphereNativePath>
+  </PropertyGroup>
+
+  <Target Name="AtmosphereBuildNative" BeforeTargets="AssignTargetPaths" Condition="'$(AtmosphereSkipCargo)' != 'true'">
+    <Exec Command="cargo build -p music-ffi --locked $(AtmosphereCargoFlags)" WorkingDirectory="$(AtmosphereRepoRoot)" />
+  </Target>
+
+  <ItemGroup>
+    <None Include="$(AtmosphereNativePath)" Link="$(AtmosphereNativeName)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+</Project>

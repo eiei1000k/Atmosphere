@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/apps/">
+    <Project Path="apps/authoring/src/Authoring.App/Authoring.App.csproj" />
+    <Project Path="apps/authoring/tests/Authoring.Snapshot/Authoring.Snapshot.csproj" />
+  </Folder>
+  <Folder Name="/bindings/">
+    <Project Path="bindings/csharp/Atmosphere.Bindings.csproj" />
+  </Folder>
+</Solution>

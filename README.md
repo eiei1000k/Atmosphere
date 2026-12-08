@@ -11,16 +11,17 @@ Unity 向けの IAMF（Eclipsa Audio）対応インタラクティブミュー�
 | 段階 | 内容 | 状態 |
 |---|---|---|
 | ① 音楽同期 | `music-core`・`hosts/offline`・`tests/scenarios` | 完了。48kHz・120 BPM・4/4 で曲頭直後の NextBar 要求が 96,000 フレーム目で発火 |
-| ② ステム再生 | `music-dsp`・`music-decode`・`music-runtime` | オフライン描画まで完了。デスクトップ試聴（CPAL）は未着手 |
+| ② ステム再生 | `music-dsp`・`music-decode`・`music-runtime` | オフライン描画と、制作アプリからのデスクトップ試聴（CPAL、48 kHz 機器のみ） |
 | ③ IAMF 成立性 | `iamf-backend`・`tools/audio-validator` | LPCM・チャンネルベースのデコードと、ステレオ / 各スピーカー配置 / バイノーラル描画。公式準拠試験ベクター 10 照合に合格。ストリーミング・シーク・ループは未着手 |
-| ④ Unity 成立性 | `music-ffi`・`bindings`・`integrations/unity` | 未着手 |
-| ⑤ 制作・書き出し | `music-project`（済）・`music-bank`・`bank-compiler`・`apps/authoring` | 編集形式 `.improj` v1 の読込・検証のみ完了 |
+| ④ Unity 成立性 | `music-ffi`・`bindings`・`integrations/unity` | C ABI と C# バインディングの最初の版（制作アプリが使用）。Unity 側は未着手 |
+| ⑤ 制作・書き出し | `music-project`（済）・`music-bank`・`bank-compiler`・`apps/authoring` | `.improj` v1 の読込・検証。制作アプリは開く・確認・試聴まで（編集は未着手） |
 | ⑥ 公開品質 | `music-stream`・`packaging`・CI | CI（Rust）のみ |
 
 ## 必要なもの
 
 - [rustup](https://rustup.rs/)（`rust-toolchain.toml` の版が自動で入る）
 - macOS は Xcode Command Line Tools、Windows は MSVC Build Tools
+- 制作アプリ: [.NET 10 SDK](https://dotnet.microsoft.com/download)（Linux は ALSA の開発パッケージ `libasound2-dev` も必要）
 
 ## 初回ビルドと確認
 
@@ -56,6 +57,21 @@ cargo run --release -p atmosphere-offline -- render \
 cargo run -p atmosphere-offline -- test tests/scenarios ../Melodeate/BossBattle/Scenarios
 ```
 
+## 制作アプリ
+
+Avalonia（macOS・Windows・Linux）製。`.improj` を開き、状態グラフ・遷移・区間・素材を確認しながら、
+パラメーターと Trigger を送って試聴する。遷移の判断と音声はすべて Rust の再生コア（`crates/music-ffi`
+の C ABI 経由）が行うため、オフライン実行器や Unity と同じ結果になる。
+
+```sh
+apps/authoring/Authoring.sh samples/authoring/BossBattle/BossBattle.improj
+```
+
+- ビルド時に `cargo build -p music-ffi` が走り、`libatmosphere.dylib` / `atmosphere.dll` / `libatmosphere.so` が出力フォルダーへ置かれる
+- 「1 小節進める」は音を出さずに処理する（出力機器が無くても遷移を確かめられる）
+- 試聴はプロジェクトと同じサンプルレート（既定 48 kHz）の出力機器のみ（サンプルレート変換は未実装）
+- 画面の確認: `dotnet run --project apps/authoring/tests/Authoring.Snapshot -- <.improj> out/snapshots`
+
 ## IAMF（Eclipsa Audio）の確認
 
 ```sh
@@ -81,6 +97,9 @@ crates/
   music-dsp/       ミキサー（ゲイン、フェード、ループ）
   music-runtime/   コア・DSP・素材の組み立て、仮音源
   iamf-backend/    IAMF の解析・LPCM デコード・ROAR による描画
+  music-ffi/       再生コアの C ABI（libatmosphere）と試聴出力（CPAL）
+apps/authoring/    制作アプリ（C#・Avalonia）
+bindings/          C ヘッダーと C# バインディング
 hosts/offline/     オフライン実行器（atmosphere-offline）
 tools/audio-validator/  IAMF の解析・デコード、WAV 比較、公式準拠試験ベクターとの照合
 tests/
@@ -91,7 +110,7 @@ schemas/           .improj とシナリオの JSON Schema
 docs/              設計・形式・対応表
 ```
 
-空のディレクトリ（`iamf-sys`、`music-ffi`、`integrations/unity` など）は後続段階で実装する。
+空のディレクトリ（`iamf-sys`、`integrations/unity` など）は後続段階で実装する。
 
 ## 文書
 
