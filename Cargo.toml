@@ -8,6 +8,7 @@ members = [
     "crates/music-dsp",
     "crates/music-runtime",
     "crates/iamf-backend",
+    "crates/music-ffi",
     "hosts/offline",
     "tools/audio-validator",
 ]
@@ -27,6 +28,7 @@ music-decode = { path = "crates/music-decode" }
 music-dsp = { path = "crates/music-dsp" }
 music-runtime = { path = "crates/music-runtime" }
 iamf-backend = { path = "crates/iamf-backend" }
+atmosphere-offline = { path = "hosts/offline" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -36,6 +38,8 @@ symphonia = { version = "0.5", default-features = false, features = ["wav", "fla
 hound = "3.5"
 # IAMF の描画（AOM Open Audio Renderer の Rust 版、BSD-3-Clause-Clear + AOM 特許ライセンス）
 aom-roar = "1.1.0"
+# 制作アプリの試聴出力（macOS: CoreAudio、Windows: WASAPI、Linux: ALSA）
+cpal = "0.18"
 
 [workspace.lints.rust]
 # FFI を担当する music-ffi 以外では unsafe を使わない

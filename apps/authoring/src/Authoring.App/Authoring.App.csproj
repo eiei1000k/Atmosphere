@@ -1,7 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- 制作アプリ（Avalonia）。再生・遷移の判断は Rust の再生コア（bindings/csharp 経由）が行う -->
   <PropertyGroup>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AssemblyName>Atmosphere.Authoring</AssemblyName>
+    <RootNamespace>Authoring.App</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../../bindings/csharp/Atmosphere.Bindings.csproj" />
+  </ItemGroup>
 </Project>

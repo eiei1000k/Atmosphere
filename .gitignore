@@ -5,6 +5,8 @@
 # .NET（制作アプリ）
 apps/**/bin/
 apps/**/obj/
+bindings/**/bin/
+bindings/**/obj/
 *.user
 .vs/
 

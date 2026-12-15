@@ -1,0 +1,28 @@
+[package]
+name = "music-ffi"
+description = "Atmosphere 再生コアの C ABI（制作アプリ・Unity から呼ぶ）。試聴用の出力機器（CPAL）も持つ"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+# 出力は libatmosphere.dylib / atmosphere.dll / libatmosphere.so
+name = "atmosphere"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+music-runtime.workspace = true
+atmosphere-offline.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+cpal.workspace = true
+
+# C ABI を担当するため、ワークスペース共通の `unsafe_code = "forbid"` は使わない。
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"

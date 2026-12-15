@@ -1,0 +1,311 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Authoring.App.ViewModels"
+        xmlns:model="using:Authoring.App.Model"
+        xmlns:controls="using:Authoring.App.Controls"
+        x:Class="Authoring.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding WindowTitle}"
+        Width="1440" Height="900" MinWidth="1000" MinHeight="640"
+        Background="#16181D">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="F5" Command="{Binding ReloadCommand}" />
+  </Window.KeyBindings>
+
+  <Window.Styles>
+    <Style Selector="Button.tool">
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.status.error">
+      <Setter Property="Foreground" Value="#F87171" />
+    </Style>
+    <Style Selector="TextBlock.event.input">
+      <Setter Property="Foreground" Value="#93C5FD" />
+    </Style>
+    <Style Selector="TextBlock.event.scheduled">
+      <Setter Property="Foreground" Value="#FBBF24" />
+    </Style>
+    <Style Selector="TextBlock.event.change">
+      <Setter Property="Foreground" Value="#4ADE80" />
+    </Style>
+    <Style Selector="TextBlock.event.rejected">
+      <Setter Property="Foreground" Value="#F87171" />
+    </Style>
+    <Style Selector="Border.card.current">
+      <Setter Property="Background" Value="#1E3A8A" />
+    </Style>
+    <Style Selector="Border.card.pending">
+      <Setter Property="BorderBrush" Value="#F59E0B" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.card.unavailable">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="TextBlock.diag.error">
+      <Setter Property="Foreground" Value="#F87171" />
+    </Style>
+    <Style Selector="TextBlock.diag">
+      <Setter Property="Foreground" Value="#FBBF24" />
+    </Style>
+    <Style Selector="ListBox.log ListBoxItem">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <!-- ツールバー -->
+    <Border DockPanel.Dock="Top" Classes="panel" BorderBrush="#2A2E37" BorderThickness="0,0,0,1" Padding="10,8">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="OpenButton" Classes="tool" Content="開く…" Click="OnOpenClick" ToolTip.Tip="プロジェクト（.improj）を開く（Ctrl+O）" />
+          <Button Classes="tool" Content="再読込" Command="{Binding ReloadCommand}" IsEnabled="{Binding HasProject}" ToolTip.Tip="ファイルを読み直して曲頭から（F5）" />
+          <Rectangle Width="1" Height="24" Fill="#2A2E37" Margin="6,0,12,0" />
+          <Button Classes="tool accent" Content="▶ 再生" Command="{Binding PlayCommand}" ToolTip.Tip="既定の出力機器で鳴らす" />
+          <Button Classes="tool" Content="■ 停止" Command="{Binding StopCommand}" />
+          <Button Classes="tool" Content="⏮ 曲頭へ" Command="{Binding RewindCommand}" />
+          <Button Classes="tool" Content="1 小節進める" Command="{Binding AdvanceBarCommand}" ToolTip.Tip="音を出さずに 1 小節ぶん処理する（遷移の確認用）" />
+          <Rectangle Width="1" Height="24" Fill="#2A2E37" Margin="6,0,12,0" />
+          <TextBlock Text="素材" VerticalAlignment="Center" Margin="0,0,8,0" Classes="caption" />
+          <ComboBox ItemsSource="{Binding PlaceholderOptions}" SelectedItem="{Binding PlaceholderOption}" VerticalAlignment="Center" MinWidth="170" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" IsVisible="{Binding HasProject}">
+          <StackPanel>
+            <TextBlock Text="小節:拍" Classes="caption" />
+            <TextBlock Text="{Binding Position}" FontFamily="{x:Static FontFamily.Default}" FontSize="20" FontWeight="SemiBold" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="時間" Classes="caption" />
+            <TextBlock Text="{Binding Clock}" FontSize="20" />
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="{Binding Document.Name, FallbackValue=''}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding ProjectSummary}" Classes="caption" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ステータスバー -->
+    <Border DockPanel.Dock="Bottom" Classes="panel" BorderBrush="#2A2E37" BorderThickness="0,1,0,0" Padding="10,4">
+      <TextBlock Text="{Binding StatusMessage}" Classes="status" Classes.error="{Binding StatusIsError}" FontSize="12" />
+    </Border>
+
+    <Panel>
+      <!-- プロジェクト未選択 -->
+      <StackPanel IsVisible="{Binding !HasProject}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+        <TextBlock Text="Atmosphere" FontSize="32" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Text="インタラクティブミュージックのプロジェクト（.improj）を開いて、状態と遷移を確認しながら試聴します" Classes="caption" HorizontalAlignment="Center" />
+        <Button Content="プロジェクトを開く…" Click="OnOpenClick" HorizontalAlignment="Center" Classes="accent" Padding="16,8" />
+      </StackPanel>
+
+      <Grid IsVisible="{Binding HasProject}" ColumnDefinitions="300,4,*,4,330">
+        <!-- 左: 定義の一覧 -->
+        <Border Grid.Column="0" Classes="panel">
+          <TabControl Padding="8,0">
+            <TabItem Header="状態" FontSize="14">
+              <ListBox ItemsSource="{Binding States}" Background="Transparent">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StateItemViewModel">
+                    <Border Classes="card" Classes.current="{Binding IsCurrent}" Margin="0">
+                      <StackPanel Spacing="2">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding Id}" FontWeight="SemiBold" />
+                          <TextBlock Grid.Column="1" Text="{Binding Badge}" Classes="caption" />
+                        </Grid>
+                        <TextBlock Text="{Binding Segment, StringFormat='区間 {0}'}" Classes="caption" />
+                        <TextBlock Text="{Binding LayersText}" Classes="caption" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </TabItem>
+            <TabItem Header="遷移" FontSize="14">
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Transitions}" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TransitionItemViewModel">
+                      <Border Classes="card" Classes.pending="{Binding IsPending}" Classes.unavailable="{Binding !IsAvailable}">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Id}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Route}" />
+                          <TextBlock Text="{Binding Condition}" Classes="caption" />
+                          <TextBlock Text="{Binding Sync, StringFormat='同期 {0}'}" Classes="caption" />
+                          <TextBlock Text="{Binding Details}" Classes="caption" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Note}" Classes="caption" TextWrapping="Wrap" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="区間" FontSize="14">
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Segments}" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="model:SegmentDef">
+                      <Border Classes="card">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Id}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Summary}" Classes="caption" />
+                          <TextBlock Text="{Binding Note}" Classes="caption" TextWrapping="Wrap" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="素材" FontSize="14">
+              <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Stems}" Margin="0,8,0,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StemItemViewModel">
+                      <Border Classes="card">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Id}" FontWeight="SemiBold" />
+                          <TextBlock Text="{Binding Status}" Classes="caption" />
+                          <TextBlock Text="{Binding Path}" Classes="caption" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </TabItem>
+          </TabControl>
+        </Border>
+        <GridSplitter Grid.Column="1" Background="#2A2E37" ResizeDirection="Columns" />
+
+        <!-- 中央: 状態グラフと遷移ログ -->
+        <Grid Grid.Column="2" RowDefinitions="*,4,260">
+          <controls:StateGraphView Document="{Binding Document}"
+                                   CurrentState="{Binding CurrentState}"
+                                   PendingTransition="{Binding PendingTransitionId}"
+                                   SelectedState="{Binding SelectedState}" />
+          <GridSplitter Grid.Row="1" Background="#2A2E37" ResizeDirection="Rows" />
+          <Border Grid.Row="2" Classes="panel">
+            <TabControl Padding="8,0">
+              <TabItem Header="遷移ログ" FontSize="14">
+                <DockPanel>
+                  <Grid DockPanel.Dock="Top" ColumnDefinitions="96,104,180,140,*,Auto" Margin="8,4">
+                    <TextBlock Text="小節:拍" Classes="caption" />
+                    <TextBlock Grid.Column="1" Text="フレーム" Classes="caption" />
+                    <TextBlock Grid.Column="2" Text="記録" Classes="caption" />
+                    <TextBlock Grid.Column="3" Text="対象" Classes="caption" />
+                    <TextBlock Grid.Column="4" Text="内容" Classes="caption" />
+                    <Button Grid.Column="5" Content="消去" Command="{Binding ClearLogCommand}" Padding="8,2" FontSize="11" />
+                  </Grid>
+                  <ListBox x:Name="LogList" Classes="log" ItemsSource="{Binding Log}" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:LogItemViewModel">
+                        <Grid ColumnDefinitions="96,104,180,140,*">
+                          <TextBlock Text="{Binding Position}" FontSize="12" />
+                          <TextBlock Grid.Column="1" Text="{Binding Frame}" FontSize="12" Classes="caption" />
+                          <TextBlock Grid.Column="2" Text="{Binding Event}" FontSize="12" Classes="event"
+                                     Classes.input="{Binding IsInput}" Classes.scheduled="{Binding IsScheduled}"
+                                     Classes.change="{Binding IsChange}" Classes.rejected="{Binding IsRejected}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Name}" FontSize="12" />
+                          <TextBlock Grid.Column="4" Text="{Binding Detail}" FontSize="12" Classes="caption" />
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </DockPanel>
+              </TabItem>
+              <TabItem Header="{Binding DiagnosticsSummary, StringFormat='検証結果（{0}）'}" FontSize="14">
+                <ScrollViewer>
+                  <StackPanel Margin="8">
+                    <TextBlock Text="問題は見つかりませんでした" Classes="caption" IsVisible="{Binding !Diagnostics.Count}" />
+                    <ItemsControl ItemsSource="{Binding Diagnostics}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DiagnosticItemViewModel">
+                          <Grid ColumnDefinitions="60,220,*" Margin="0,2">
+                            <TextBlock Text="{Binding Severity}" Classes="diag" Classes.error="{Binding IsError}" FontSize="12" />
+                            <TextBlock Grid.Column="1" Text="{Binding Path}" FontSize="12" />
+                            <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </ScrollViewer>
+              </TabItem>
+            </TabControl>
+          </Border>
+        </Grid>
+        <GridSplitter Grid.Column="3" Background="#2A2E37" ResizeDirection="Columns" />
+
+        <!-- 右: 再生状況と操作 -->
+        <Border Grid.Column="4" Classes="panel">
+          <ScrollViewer>
+            <StackPanel Margin="14,4,14,14">
+              <TextBlock Text="現在の状態" Classes="section" />
+              <Border Classes="card" Padding="12">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding CurrentState}" FontSize="22" FontWeight="SemiBold" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding CurrentSegment, StringFormat='区間 {0}'}" Classes="caption" />
+                    <TextBlock Grid.Column="1" Text="{Binding SegmentProgressText}" Classes="caption" />
+                  </Grid>
+                  <ProgressBar Value="{Binding SegmentProgress}" Minimum="0" Maximum="1" Height="6" MinHeight="6" />
+                  <TextBlock Text="鳴っているレイヤー" Classes="caption" Margin="0,4,0,0" />
+                  <TextBlock Text="{Binding ActiveLayersText}" TextWrapping="Wrap" />
+                  <TextBlock Text="予約中の遷移" Classes="caption" Margin="0,4,0,0" />
+                  <TextBlock Text="{Binding PendingText}" Foreground="#FBBF24" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+
+              <TextBlock Text="パラメーター" Classes="section" />
+              <TextBlock Text="パラメーターはありません" Classes="caption" IsVisible="{Binding !Parameters.Count}" />
+              <ItemsControl ItemsSource="{Binding Parameters}" IsEnabled="{Binding HasSession}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ParameterViewModel">
+                    <Border Classes="card" ToolTip.Tip="{Binding Note}">
+                      <StackPanel>
+                        <Grid ColumnDefinitions="*,Auto">
+                          <TextBlock Text="{Binding Id}" FontWeight="SemiBold" />
+                          <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontWeight="SemiBold" />
+                        </Grid>
+                        <TextBlock Text="{Binding RangeText}" Classes="caption" />
+                        <Slider IsVisible="{Binding IsSlider}" Minimum="{Binding Min}" Maximum="{Binding Max}"
+                                Value="{Binding Value}" SmallChange="{Binding SmallChange}" Margin="0,-4,0,-8" />
+                        <ToggleSwitch IsVisible="{Binding IsBoolean}" IsChecked="{Binding BoolValue}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <TextBlock Text="Trigger" Classes="section" />
+              <TextBlock Text="Trigger はありません" Classes="caption" IsVisible="{Binding !Triggers.Count}" />
+              <ItemsControl ItemsSource="{Binding Triggers}" IsEnabled="{Binding HasSession}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TriggerViewModel">
+                    <Button Command="{Binding FireCommand}" ToolTip.Tip="{Binding Note}"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Margin="0,0,0,6" Padding="10,8">
+                      <!-- Content に直接 ID を入れると "_" がアクセスキーとして消えるため TextBlock で表示する -->
+                      <TextBlock Text="{Binding Id}" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <TextBlock Text="選択中の状態" Classes="section" />
+              <Border Classes="card">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding SelectedState}" FontWeight="SemiBold" IsVisible="{Binding SelectedState, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Text="{Binding SelectedStateDetail}" Classes="caption" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+      </Grid>
+    </Panel>
+  </DockPanel>
+</Window>
