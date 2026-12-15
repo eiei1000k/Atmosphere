@@ -1,0 +1,24 @@
+[package]
+name = "iamf-sys"
+description = "AOMedia libiamf（IAMF / Eclipsa Audio デコーダー・描画器）の FFI と最小限の安全な包み"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+# libiamf をリンクするのはこのクレートだけにする
+links = "iamf"
+build = "build.rs"
+
+[build-dependencies]
+cmake = "0.1"
+
+# FFI を担当するため workspace の `unsafe_code = "forbid"` は継承しない。
+# unsafe はこのクレートの ffi 境界（src/decoder.rs）に閉じ込める。
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "warn"

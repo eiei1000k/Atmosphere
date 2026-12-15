@@ -3,6 +3,7 @@
 //! 出力機器を使わず、制作アプリ・Unity と同じ Runtime をシナリオどおりに駆動して、
 //! 比較できる PCM（WAV）と遷移ログ（JSON）を作る。
 
+pub mod iamf;
 pub mod report;
 pub mod scenario;
 
@@ -13,13 +14,23 @@ pub use scenario::{ScenarioError, ScenarioOutcome, run_scenario};
 
 /// ステレオ PCM を 32 ビット浮動小数の WAV として書き出す。
 pub fn write_wav(path: &Path, sample_rate: u32, samples: &[f32]) -> Result<(), hound::Error> {
+    write_wav_channels(path, sample_rate, 2, samples)
+}
+
+/// インターリーブ PCM（任意のチャンネル数）を 32 ビット浮動小数の WAV として書き出す。
+pub fn write_wav_channels(
+    path: &Path,
+    sample_rate: u32,
+    channels: u16,
+    samples: &[f32],
+) -> Result<(), hound::Error> {
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
     {
         std::fs::create_dir_all(parent)?;
     }
     let spec = hound::WavSpec {
-        channels: 2,
+        channels,
         sample_rate,
         bits_per_sample: 32,
         sample_format: hound::SampleFormat::Float,

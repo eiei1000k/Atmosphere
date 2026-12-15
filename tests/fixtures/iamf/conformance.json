@@ -3,6 +3,18 @@
   "commit": "67eaf127c78e4ca02f84c187a1511e731a459ad4",
   "license": "BSD-3-Clause-Clear + Alliance for Open Media Patent License 1.0（libiamf の LICENSE / PATENTS）",
   "note": "libiamf の tests/ にある公式準拠試験ベクターから、段階③の対応範囲（LPCM・チャンネルベース単一層）を選んだもの。ファイルは tools/audio-validator/fetch-conformance.sh で取得する。",
+  "extraFiles": [
+    {
+      "file": "test_000046.iamf",
+      "sha256": "b2ce3061e8c3b65c2a21c08ac20b25a4d264db439d6e5ca3e52c8e4de3cc43f0",
+      "description": "3 次アンビソニックス（16 ch）・Opus。iamf-sys（libiamf 経由）の試験で使う"
+    },
+    {
+      "file": "test_000061.iamf",
+      "sha256": "6d09fc60dc70fde18158505c240457291fe260ca5ad8a85e42f0250a18763da5",
+      "description": "2 層スケーラブル 5.1・Opus（Demixing Parameter Block 付き）。iamf-sys（libiamf 経由）の試験で使う"
+    }
+  ],
   "vectors": [
     {
       "id": "test_000201",

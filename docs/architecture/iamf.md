@@ -11,8 +11,8 @@
 
 引き継ぎ時点では libiamf（C）を再生候補としていたが、2026 年 10 月に ROAR が公開され、
 バイノーラル描画を Rust だけで行えるようになったため方針を変えた。libiamf は照合役にとどめる。
-Opus / AAC が必要になった場合は、`crates/iamf-sys` に libiamf（またはコーデック単体）への
-接続を追加する（現在は空）。
+Opus / FLAC / AAC・Ambisonics・スケーラブル構成などの `iamf-backend` が未対応の素材は、
+`crates/iamf-sys`（libiamf への接続）でオフライン描画できる（下記「libiamf 経由の描画」）。
 
 ## 対応範囲
 
@@ -67,6 +67,42 @@ cargo run --release -p audio-validator -- decode tests/fixtures/iamf/conformance
 3. **2 ストリームの遷移**: 区間の切り替えに合わせて IAMF 素材同士をフェードする
 4. **Runtime への統合**: `.improj` で IAMF 素材をレイヤー / 区間として扱う
 5. **Eclipsa Audio**: ブランド使用条件を、ここに記した機能の対応表とは別に確認する
+
+## libiamf 経由の描画（`iamf-sys`）
+
+`crates/iamf-sys` は libiamf の手書き FFI（`src/ffi.rs`）と、unsafe を閉じ込めた包み（`src/decoder.rs`。`decode` / `probe` / `Decoder`）。
+`atmosphere-offline` の `iamf-info` / `iamf-render` から使う。用途は、`iamf-backend` の対応範囲外の素材の試聴と、
+`iamf-backend` の結果を libiamf と突き合わせること。再生経路（Runtime・Unity）は引き続き `iamf-backend` を想定する。
+
+- ワークスペースの `unsafe_code = "forbid"` は `iamf-sys` だけ継承しない。
+- FFI は手書き（開発機に libclang を要求しないため）。構造体の配置は `ffi::tests` で C 側（Linux x86_64・gcc）の値と照合している。
+- libiamf は共有ライブラリとしてリンクする。共有ライブラリは Opus・fdk-aac・FLAC・バイノーラル描画器（oar / OBR、Abseil）を
+  静的に取り込んでいて、依存はこれ 1 つで済む（静的リンクは 60 本近いライブラリを並べる必要があるため見送った）。
+- 見つからなければ `iamf_linked` を立てずにビルドし、`iamf_sys::is_available()` が `false`、各関数が `Error::Unavailable` を返す。
+
+| 環境変数 | 意味 |
+|---|---|
+| `IAMF_LIB_DIR` | ビルド済みの共有ライブラリのあるディレクトリ。`OUT_DIR` へ写してからリンクする |
+| `IAMF_SOURCE_DIR` | libiamf のソース（リポジトリ直下か `code/`）。`cmake` クレートで共有ライブラリを作る。`code/dep_codecs/lib` にビルド済みコーデックがあれば再ビルドしない |
+| `IAMF_CMAKE_ARGS` | `IAMF_SOURCE_DIR` のときに追加する `-DKEY=VALUE`（空白区切り） |
+| `IAMF_REQUIRED=1` | 見つからなければビルドを失敗させる |
+
+`atmosphere-offline` は実行ファイルへ rpath を埋め込み、Windows では `iamf.dll` を実行ファイルの隣へ写す。配布物には共有ライブラリを同梱すること。
+
+出力は libiamf から 32 bit 整数で受け取って ±1.0 の浮動小数に直す。既定は `iamfdec` と同じ（48 kHz、ピークリミッター -1 dBFS、
+ラウドネス正規化なし。`--no-limiter` で `iamf-backend` と同じリミッターなしにできる）。
+`--layout` は `stereo`・`binaural`・`mono`・`5.1`・`5.1.2`・`5.1.4`・`7.1`・`7.1.2`・`7.1.4`・`3.1.2`・`9.1.6`・`7.1.5.4`・`22.2`・`ss-a`〜`ss-j`。
+
+確認したこと（2026-12-07、Linux x86_64）:
+
+- `iamf-render` の出力は、同じ libiamf の `iamfdec -d 32` とビット一致した
+  （試験ベクター 000002・000046・000061・000089・000220・000900 × stereo・binaural・7.1.4）。
+- チャンネルベース要素は、ミックスの `headphones_rendering_mode` が 0 だとバイノーラルを指定してもステレオダウンミックスと同一になる
+  （oar の `audio_element_renderer.c` で明示的に切り替えている）。アンビソニックス・オブジェクトはこの切り替えの対象外でバイノーラル描画される
+  （000046・000900 で確認）。制作アプリの書き出しでは、ヘッドホンで立体的に聞かせたいステムに 1 を設定する必要がある。
+- libiamf と、ベクター付属の正解 WAV（iamf-tools）はビット一致しない（7.1.4 Opus の 000220 で SNR 約 15 dB、相関 0.91〜0.995、レベル差 1% 未満）。
+  Opus デコーダーと描画器の違いとみているが未確認。
+- バイノーラル描画器（OBR）は初回に Abseil のログを標準エラーへ出す。
 
 ## 出典とライセンス
 

@@ -8,6 +8,7 @@ members = [
     "crates/music-dsp",
     "crates/music-runtime",
     "crates/iamf-backend",
+    "crates/iamf-sys",
     "crates/music-ffi",
     "hosts/offline",
     "tools/audio-validator",
@@ -28,6 +29,7 @@ music-decode = { path = "crates/music-decode" }
 music-dsp = { path = "crates/music-dsp" }
 music-runtime = { path = "crates/music-runtime" }
 iamf-backend = { path = "crates/iamf-backend" }
+iamf-sys = { path = "crates/iamf-sys" }
 atmosphere-offline = { path = "hosts/offline" }
 
 serde = { version = "1", features = ["derive"] }
