@@ -68,6 +68,7 @@ impl Builder {
             segment,
             stem,
             gain: 1.0,
+            position: None,
         });
         LayerId::from_index(self.g.layers.len() - 1)
     }
@@ -111,6 +112,7 @@ impl Builder {
             name: name.into(),
             stem,
             gain: 1.0,
+            position: None,
         });
         StingerId::from_index(self.g.stingers.len() - 1)
     }

@@ -69,6 +69,9 @@ apps/authoring/Authoring.sh samples/authoring/BossBattle/BossBattle.improj
 
 - ビルド時に `cargo build -p music-ffi` が走り、`libatmosphere.dylib` / `atmosphere.dll` / `libatmosphere.so` が出力フォルダーへ置かれる
 - 「1 小節進める」は音を出さずに処理する（出力機器が無くても遷移を確かめられる）
+- 「空間配置」タブ: レイヤーと Stinger を聴取者の周りにドラッグで置き、仰角・距離を調整して「保存」すると
+  `.improj` の `position` に書かれる。試聴中は動かした位置がすぐ音に反映される（ステレオの簡易定位。
+  立体音響としての描画は IAMF 書き出しで行う予定）
 - 試聴はプロジェクトと同じサンプルレート（既定 48 kHz）の出力機器のみ（サンプルレート変換は未実装）
 - 画面の確認: `dotnet run --project apps/authoring/tests/Authoring.Snapshot -- <.improj> out/snapshots`
 

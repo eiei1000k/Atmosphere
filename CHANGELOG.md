@@ -5,6 +5,13 @@
 
 ## [未リリース]
 
+### 追加（空間配置）
+
+- `.improj` v1: `layers[].position` / `stingers[].position`（方位角・仰角・距離。向きは ITU-R BS.2051 / ADM と同じ）。省略可で、既存のプロジェクトはそのまま読める
+- `music-dsp` / `music-runtime`: 配置した音源のステレオ試聴用定位（等パワーパン・後方減衰・距離減衰）と、試聴中の位置変更（20 ms のランプ）
+- C ABI: `atm_session_set_layer_position` / `atm_session_set_stinger_position`（追加のみのため ABI 版は 1 のまま）
+- 制作アプリ: 「空間配置」画面。上から見た図で音源をドラッグして配置し、仰角・距離を調整して `.improj` へ保存する
+
 ### 追加（段階③ IAMF 成立性）
 
 - `iamf-backend`: IAMF の OBU・記述子・パラメーターブロックの解析、LPCM の復号、

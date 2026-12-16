@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Atmosphere.Bindings;
 
 namespace Authoring.App.Model;
 
@@ -23,7 +24,7 @@ public sealed record SegmentDef(string Id, int LengthBars, int[]? LoopBars, IRea
             : $"{LengthBars} 小節（ループなし）";
 }
 
-public sealed record LayerDef(string Id, string Segment, string Stem, double GainDb, string? Note);
+public sealed record LayerDef(string Id, string Segment, string Stem, double GainDb, SpatialPoint? Position, string? Note);
 
 public sealed record StateDef(string Id, string Segment, IReadOnlyList<string> Layers, double MinDwellBars, string? Note);
 
@@ -70,7 +71,7 @@ public sealed record LayerRuleDef(
     double FadeOutMs,
     string? Note);
 
-public sealed record StingerDef(string Id, string Stem, double GainDb, string? Note);
+public sealed record StingerDef(string Id, string Stem, double GainDb, SpatialPoint? Position, string? Note);
 
 public sealed record StingerRuleDef(string Trigger, string Stinger, IReadOnlyList<string> States, string Sync);
 
@@ -136,7 +137,7 @@ public sealed class ProjectDocument
                 Items(e, "markers", m => new MarkerDef(Str(m, "id") ?? "", (int)(Num(m, "bar") ?? 1), Num(m, "beat") ?? 1)),
                 Str(e, "note"))),
             Layers = Items(root, "layers", e => new LayerDef(
-                Str(e, "id") ?? "", Str(e, "segment") ?? "", Str(e, "stem") ?? "", Num(e, "gainDb") ?? 0, Str(e, "note"))),
+                Str(e, "id") ?? "", Str(e, "segment") ?? "", Str(e, "stem") ?? "", Num(e, "gainDb") ?? 0, ReadPosition(e), Str(e, "note"))),
             States = Items(root, "states", e => new StateDef(
                 Str(e, "id") ?? "", Str(e, "segment") ?? "", Strings(e, "layers"), Num(e, "minDwellBars") ?? 0, Str(e, "note"))),
             InitialState = Str(root, "initialState") ?? "",
@@ -151,7 +152,7 @@ public sealed class ProjectDocument
                 Num(e, "fadeOutMs") ?? 0,
                 Str(e, "note"))),
             Stingers = Items(root, "stingers", e => new StingerDef(
-                Str(e, "id") ?? "", Str(e, "stem") ?? "", Num(e, "gainDb") ?? 0, Str(e, "note"))),
+                Str(e, "id") ?? "", Str(e, "stem") ?? "", Num(e, "gainDb") ?? 0, ReadPosition(e), Str(e, "note"))),
             StingerRules = Items(root, "stingerRules", e => new StingerRuleDef(
                 Str(e, "trigger") ?? "", Str(e, "stinger") ?? "", Strings(e, "states"), Str(e, "sync") ?? "nextBar")),
             NodePositions = GraphLayout.Load(path),
@@ -189,6 +190,12 @@ public sealed class ProjectDocument
             Str(e, "stinger"),
             Str(e, "note"));
     }
+
+    /// <summary>空間上の位置（省略時の仰角 0°・距離 1 m は Rust 側と同じ）。</summary>
+    private static SpatialPoint? ReadPosition(JsonElement owner) =>
+        Obj(owner, "position") is { } p && Num(p, "azimuth") is { } azimuth
+            ? new SpatialPoint(azimuth, Num(p, "elevation") ?? 0, Num(p, "distance") ?? 1)
+            : null;
 
     private static ConditionDef ReadCondition(JsonElement owner) =>
         Obj(owner, "when") is { } w

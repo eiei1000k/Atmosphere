@@ -42,7 +42,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public bool HasProject => Document is not null;
 
-    public string WindowTitle => Document is { } d ? $"{d.Name} — Atmosphere" : "Atmosphere";
+    public string WindowTitle => Document is { } d ? $"{(IsSpatialDirty ? "● " : "")}{d.Name} — Atmosphere" : "Atmosphere";
 
     public string ProjectSummary => Document is { } d
         ? $"{d.TempoDisplay}・{d.SampleRate / 1000.0:0.#} kHz・状態 {d.States.Count}・遷移 {d.Transitions.Count}"
@@ -108,6 +108,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public ObservableCollection<StemItemViewModel> Stems { get; } = [];
     public ObservableCollection<DiagnosticItemViewModel> Diagnostics { get; } = [];
     public ObservableCollection<LogItemViewModel> Log { get; } = [];
+    public ObservableCollection<SpatialItemViewModel> SpatialItems { get; } = [];
+
+    /// <summary>中央のタブ（0: 状態グラフ、1: 空間配置）。</summary>
+    [ObservableProperty]
+    public partial int CenterTab { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedSpatialItem))]
+    public partial SpatialItemViewModel? SelectedSpatialItem { get; set; }
+
+    public bool HasSelectedSpatialItem => SelectedSpatialItem is not null;
+
+    /// <summary>空間配置に保存していない変更がある。</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WindowTitle), nameof(SpatialSaveText), nameof(SpatialTabHeader))]
+    [NotifyCanExecuteChangedFor(nameof(SaveSpatialCommand), nameof(RevertSpatialCommand))]
+    public partial bool IsSpatialDirty { get; private set; }
+
+    public string SpatialTabHeader => IsSpatialDirty ? "空間配置 ●" : "空間配置";
+
+    public string SpatialSaveText => IsSpatialDirty ? "未保存の変更があります" : "保存済み";
+
+    /// <summary>空間配置の表示範囲（半径、メートル）。</summary>
+    [ObservableProperty]
+    public partial double SpatialViewRadius { get; set; } = 5;
+
+    public IReadOnlyList<double> SpatialViewRadii { get; } = [2, 5, 10, 20, 50];
 
     /// <summary>グラフで選んだ状態の説明。</summary>
     public string SelectedStateDetail
@@ -223,6 +250,116 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         SelectedState = doc.InitialState;
         ApplyState(doc.InitialState, null);
+        BuildSpatialItems(doc);
+    }
+
+    private void BuildSpatialItems(ProjectDocument doc)
+    {
+        var selected = SelectedSpatialItem is { } s ? (s.Kind, s.Id) : default;
+        SpatialItems.Clear();
+        var index = 0;
+        foreach (var layer in doc.Layers)
+        {
+            SpatialItems.Add(new SpatialItemViewModel(
+                SpatialItemKind.Layer, layer.Id, layer.Stem, layer.Segment, layer.Position, index++, OnSpatialChanged));
+        }
+        foreach (var stinger in doc.Stingers)
+        {
+            SpatialItems.Add(new SpatialItemViewModel(
+                SpatialItemKind.Stinger, stinger.Id, stinger.Stem, null, stinger.Position, index++, OnSpatialChanged));
+        }
+        SelectedSpatialItem = SpatialItems.FirstOrDefault(i => (i.Kind, i.Id) == selected) ?? SpatialItems.FirstOrDefault();
+        IsSpatialDirty = false;
+        // 範囲に全部が収まるように
+        var farthest = SpatialItems.Where(i => i.IsPlaced).Select(i => i.Distance).DefaultIfEmpty(0).Max();
+        SpatialViewRadius = SpatialViewRadii.FirstOrDefault(r => r >= farthest * 1.1, SpatialViewRadii[^1]);
+        if (SpatialViewRadius < 5)
+        {
+            SpatialViewRadius = 5;
+        }
+    }
+
+    private void OnSpatialChanged(SpatialItemViewModel item)
+    {
+        IsSpatialDirty = true;
+        SendPosition(item);
+    }
+
+    private void SendPosition(SpatialItemViewModel item)
+    {
+        if (_session is null)
+        {
+            return;
+        }
+        try
+        {
+            if (item.Kind == SpatialItemKind.Layer)
+            {
+                _session.SetLayerPosition(item.Id, item.Position);
+            }
+            else
+            {
+                _session.SetStingerPosition(item.Id, item.Position);
+            }
+        }
+        catch (AtmosphereException e)
+        {
+            SetStatus(e.Message, error: true);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            SetStatus("再生コアが古いため空間配置を試聴に反映できません。再ビルドしてください", error: true);
+        }
+    }
+
+    /// <summary>空間配置を .improj へ書き込む。</summary>
+    [RelayCommand(CanExecute = nameof(IsSpatialDirty))]
+    private void SaveSpatial()
+    {
+        if (Document is not { } doc)
+        {
+            return;
+        }
+        try
+        {
+            SpatialLayoutWriter.Save(
+                doc.FilePath,
+                SpatialItems.Where(i => i.Kind == SpatialItemKind.Layer).ToDictionary(i => i.Id, i => i.Position),
+                SpatialItems.Where(i => i.Kind == SpatialItemKind.Stinger).ToDictionary(i => i.Id, i => i.Position));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            SetStatus($"保存できません: {e.Message}", error: true);
+            return;
+        }
+        // 表示用のモデルも読み直す（試聴は続けたまま）
+        try
+        {
+            Document = ProjectDocument.Load(doc.FilePath);
+        }
+        catch (Exception e) when (e is IOException or JsonException)
+        {
+            SetStatus($"保存しましたが読み直せません: {e.Message}", error: true);
+            return;
+        }
+        IsSpatialDirty = false;
+        SetStatus($"空間配置を保存しました（{Path.GetFileName(doc.FilePath)}）");
+    }
+
+    /// <summary>保存してある配置へ戻す。</summary>
+    [RelayCommand(CanExecute = nameof(IsSpatialDirty))]
+    private void RevertSpatial()
+    {
+        if (Document is not { } doc)
+        {
+            return;
+        }
+        BuildSpatialItems(doc);
+        foreach (var item in SpatialItems)
+        {
+            SendPosition(item);
+        }
+        SetStatus("空間配置を保存済みの状態へ戻しました");
     }
 
     private void StartSession(string path)
@@ -242,6 +379,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Stems.Add(new StemItemViewModel(stem));
         }
         HasSession = true;
+        if (IsSpatialDirty)
+        {
+            // 曲頭へ戻したときなど、まだ保存していない配置を新しいセッションへ渡す
+            foreach (var item in SpatialItems)
+            {
+                SendPosition(item);
+            }
+        }
         _timer.Start();
         Poll();
         var placeholders = _session.Info.Stems.Count(s => s.Status == "placeholder");
@@ -378,6 +523,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         SegmentProgress = report.SegmentBars > 0 ? report.SegmentBar / report.SegmentBars : 0;
         SegmentProgressText = $"{Math.Floor(report.SegmentBar) + 1:0} / {report.SegmentBars:0.##} 小節";
         ActiveLayersText = report.ActiveLayers.Count > 0 ? string.Join(", ", report.ActiveLayers) : "なし";
+        foreach (var item in SpatialItems)
+        {
+            item.IsActive = item.Kind == SpatialItemKind.Layer && report.ActiveLayers.Contains(item.Id);
+        }
         PendingText = report.Pending is { } p ? $"{p.Transition} → {p.To}（{p.Position}）" : "なし";
         ApplyState(report.State, report.Pending?.Transition);
         IsPlaying = report.Playing;

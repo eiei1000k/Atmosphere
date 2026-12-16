@@ -339,6 +339,46 @@ impl SyncPoint {
     }
 }
 
+/// 聴取者から見た音源の位置（頭部中心の球座標）。
+///
+/// 向きは ITU-R BS.2051 / ADM と同じ: 方位角 0° が正面、正の値が左回り（+90° が真左）。
+/// 仰角は 0° が水平、+90° が真上。距離はメートル。IAMF の書き出しでもこの値を使う。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SpatialPosition {
+    /// -180〜180 度。
+    pub azimuth: f32,
+    /// -90〜90 度。
+    pub elevation: f32,
+    /// メートル（0 より大きい）。
+    pub distance: f32,
+}
+
+impl SpatialPosition {
+    pub const AZIMUTH_RANGE: (f32, f32) = (-180.0, 180.0);
+    pub const ELEVATION_RANGE: (f32, f32) = (-90.0, 90.0);
+    /// 距離の上限（メートル）。
+    pub const MAX_DISTANCE: f32 = 100.0;
+
+    /// 範囲外の値を丸めて作る。距離は 0.01〜[`Self::MAX_DISTANCE`]。
+    pub fn clamped(azimuth: f32, elevation: f32, distance: f32) -> Self {
+        let wrap = |a: f32| {
+            if a.is_finite() {
+                let r = (a + 180.0).rem_euclid(360.0) - 180.0;
+                // 180 と -180 は同じ向き。180 を残す
+                if r == -180.0 && a > 0.0 { 180.0 } else { r }
+            } else {
+                0.0
+            }
+        };
+        let finite = |v: f32, default: f32| if v.is_finite() { v } else { default };
+        Self {
+            azimuth: wrap(azimuth),
+            elevation: finite(elevation, 0.0).clamp(-90.0, 90.0),
+            distance: finite(distance, 1.0).clamp(0.01, Self::MAX_DISTANCE),
+        }
+    }
+}
+
 /// dB をリニアゲインへ変換する。
 pub fn db_to_gain(db: f64) -> f32 {
     if db <= -144.0 {
@@ -458,5 +498,19 @@ mod tests {
         assert_eq!(g.millis_to_frames(-1.0), 0);
         assert!((db_to_gain(-6.0) - 0.501_187).abs() < 1e-5);
         assert_eq!(db_to_gain(-200.0), 0.0);
+    }
+
+    #[test]
+    fn spatial_position_clamps_and_wraps() {
+        let p = SpatialPosition::clamped(270.0, 120.0, 0.0);
+        assert_eq!(p.azimuth, -90.0);
+        assert_eq!(p.elevation, 90.0);
+        assert_eq!(p.distance, 0.01);
+        assert_eq!(SpatialPosition::clamped(180.0, 0.0, 1.0).azimuth, 180.0);
+        assert_eq!(SpatialPosition::clamped(-180.0, 0.0, 1.0).azimuth, -180.0);
+        assert_eq!(
+            SpatialPosition::clamped(f32::NAN, f32::NAN, f32::NAN).distance,
+            1.0
+        );
     }
 }

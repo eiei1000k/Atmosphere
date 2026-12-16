@@ -11,11 +11,13 @@ use music_core::{
     SegmentDef, StateDef, StingerDef, StingerRuleDef, TransitionDef, TriggerDef,
 };
 use music_models::{
-    FramePos, LayerId, MarkerId, MusicalGrid, ParameterId, SegmentId, StateId, StemId, StingerId,
-    SyncPoint, Tempo, TimeSignature, TriggerId, db_to_gain,
+    FramePos, LayerId, MarkerId, MusicalGrid, ParameterId, SegmentId, SpatialPosition, StateId,
+    StemId, StingerId, SyncPoint, Tempo, TimeSignature, TriggerId, db_to_gain,
 };
 
-use crate::format::{ConditionSpec, PROJECT_FORMAT, PROJECT_VERSION, ParameterType, ProjectFile};
+use crate::format::{
+    ConditionSpec, PROJECT_FORMAT, PROJECT_VERSION, ParameterType, PositionSpec, ProjectFile,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
@@ -232,6 +234,49 @@ fn non_negative(ctx: &mut Ctx, path: String, value: f64) -> f64 {
     } else {
         value
     }
+}
+
+/// 空間上の位置を検証する。範囲外の値はエラーにし、位置なしとして扱う。
+fn position(ctx: &mut Ctx, path: String, spec: Option<&PositionSpec>) -> Option<SpatialPosition> {
+    let spec = spec?;
+    let (az_min, az_max) = SpatialPosition::AZIMUTH_RANGE;
+    let (el_min, el_max) = SpatialPosition::ELEVATION_RANGE;
+    let mut ok = true;
+    if !spec.azimuth.is_finite() || !(f64::from(az_min)..=f64::from(az_max)).contains(&spec.azimuth)
+    {
+        ctx.error(
+            format!("{path}.azimuth"),
+            "方位角は -180〜180 度で指定してください",
+        );
+        ok = false;
+    }
+    if !spec.elevation.is_finite()
+        || !(f64::from(el_min)..=f64::from(el_max)).contains(&spec.elevation)
+    {
+        ctx.error(
+            format!("{path}.elevation"),
+            "仰角は -90〜90 度で指定してください",
+        );
+        ok = false;
+    }
+    if !spec.distance.is_finite()
+        || spec.distance <= 0.0
+        || spec.distance > f64::from(SpatialPosition::MAX_DISTANCE)
+    {
+        ctx.error(
+            format!("{path}.distance"),
+            format!(
+                "距離は 0 より大きく {} m 以下で指定してください",
+                SpatialPosition::MAX_DISTANCE
+            ),
+        );
+        ok = false;
+    }
+    ok.then_some(SpatialPosition {
+        azimuth: spec.azimuth as f32,
+        elevation: spec.elevation as f32,
+        distance: spec.distance as f32,
+    })
 }
 
 /// 小節数（小数可）をフレーム数へ。整数小節は誤差なく求める。
@@ -481,6 +526,11 @@ pub fn compile(file: &ProjectFile, base_dir: &Path) -> Result<CompiledProject, V
             segment: SegmentId::from_index(segment.unwrap_or(0)),
             stem: StemId::from_index(stem.unwrap_or(0)),
             gain: db_to_gain(l.gain_db),
+            position: position(
+                &mut ctx,
+                format!("layers[{i}].position"),
+                l.position.as_ref(),
+            ),
         });
     }
 
@@ -551,6 +601,11 @@ pub fn compile(file: &ProjectFile, base_dir: &Path) -> Result<CompiledProject, V
             name: s.id.clone(),
             stem: StemId::from_index(stem.unwrap_or(0)),
             gain: db_to_gain(s.gain_db),
+            position: position(
+                &mut ctx,
+                format!("stingers[{i}].position"),
+                s.position.as_ref(),
+            ),
         });
     }
 

@@ -183,10 +183,99 @@
 
         <!-- 中央: 状態グラフと遷移ログ -->
         <Grid Grid.Column="2" RowDefinitions="*,4,260">
-          <controls:StateGraphView Document="{Binding Document}"
-                                   CurrentState="{Binding CurrentState}"
-                                   PendingTransition="{Binding PendingTransitionId}"
-                                   SelectedState="{Binding SelectedState}" />
+          <TabControl Padding="0" SelectedIndex="{Binding CenterTab}">
+            <TabItem Header="状態グラフ" FontSize="14">
+              <controls:StateGraphView Document="{Binding Document}"
+                                       CurrentState="{Binding CurrentState}"
+                                       PendingTransition="{Binding PendingTransitionId}"
+                                       SelectedState="{Binding SelectedState}" />
+            </TabItem>
+            <TabItem Header="{Binding SpatialTabHeader}" FontSize="14">
+              <Grid ColumnDefinitions="*,4,300">
+                <controls:SpatialView Items="{Binding SpatialItems}"
+                                      SelectedItem="{Binding SelectedSpatialItem}"
+                                      Radius="{Binding SpatialViewRadius}" />
+                <GridSplitter Grid.Column="1" Background="#2A2E37" ResizeDirection="Columns" />
+                <Border Grid.Column="2" Classes="panel">
+                  <DockPanel Margin="12,8,12,8">
+                    <!-- 保存と表示範囲 -->
+                    <StackPanel DockPanel.Dock="Top" Spacing="6">
+                      <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock Text="{Binding SpatialSaveText}" Classes="caption" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="元に戻す" Command="{Binding RevertSpatialCommand}" Padding="10,4" Margin="0,0,6,0" />
+                        <Button Grid.Column="2" Content="保存" Command="{Binding SaveSpatialCommand}" Classes="accent" Padding="14,4"
+                                ToolTip.Tip=".improj の layers[].position / stingers[].position に書き込む" />
+                      </Grid>
+                      <Grid ColumnDefinitions="Auto,*">
+                        <TextBlock Text="表示範囲" Classes="caption" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding SpatialViewRadii}" SelectedItem="{Binding SpatialViewRadius}" HorizontalAlignment="Stretch">
+                          <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:Double">
+                              <TextBlock Text="{Binding StringFormat='半径 {0} m'}" />
+                            </DataTemplate>
+                          </ComboBox.ItemTemplate>
+                        </ComboBox>
+                      </Grid>
+                    </StackPanel>
+
+                    <!-- 選択中の音源 -->
+                    <Border DockPanel.Dock="Bottom" Classes="card" Margin="0,8,0,0" IsVisible="{Binding HasSelectedSpatialItem}">
+                      <StackPanel Spacing="4" DataContext="{Binding SelectedSpatialItem}" x:DataType="vm:SpatialItemViewModel">
+                        <Grid ColumnDefinitions="Auto,*">
+                          <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Id}" FontWeight="SemiBold" />
+                        </Grid>
+                        <TextBlock Text="{Binding DetailText}" Classes="caption" TextWrapping="Wrap" />
+                        <StackPanel IsVisible="{Binding IsPlaced}" Spacing="0">
+                          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                            <TextBlock Text="方位角" Classes="caption" />
+                            <TextBlock Grid.Column="1" Text="{Binding AzimuthText}" FontSize="12" />
+                          </Grid>
+                          <Slider Minimum="-180" Maximum="180" Value="{Binding Azimuth}" SmallChange="1" LargeChange="15"
+                                  IsDirectionReversed="True" Margin="0,-6,0,-10" ToolTip.Tip="左が +（左回り）" />
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="仰角" Classes="caption" />
+                            <TextBlock Grid.Column="1" Text="{Binding ElevationText}" FontSize="12" />
+                          </Grid>
+                          <Slider Minimum="-90" Maximum="90" Value="{Binding Elevation}" SmallChange="1" LargeChange="15" Margin="0,-6,0,-10" />
+                          <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="距離" Classes="caption" />
+                            <TextBlock Grid.Column="1" Text="{Binding DistanceText}" FontSize="12" />
+                          </Grid>
+                          <Slider Minimum="0.1" Maximum="20" Value="{Binding Distance}" SmallChange="0.1" LargeChange="1" Margin="0,-6,0,-10" />
+                          <Button Content="配置を外す" Command="{Binding UnplaceCommand}" HorizontalAlignment="Right" Padding="10,4" Margin="0,8,0,0"
+                                  ToolTip.Tip="素材のステレオのまま鳴らす" />
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsUnplaced}" Spacing="6">
+                          <TextBlock Text="配置していません。素材のステレオのまま鳴ります" Classes="caption" TextWrapping="Wrap" />
+                          <Button Content="配置する" Command="{Binding PlaceCommand}" Classes="accent" HorizontalAlignment="Left" Padding="12,4" />
+                        </StackPanel>
+                      </StackPanel>
+                    </Border>
+
+                    <!-- 音源の一覧 -->
+                    <ListBox ItemsSource="{Binding SpatialItems}" SelectedItem="{Binding SelectedSpatialItem}" Background="Transparent" Margin="0,8,0,0">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SpatialItemViewModel">
+                          <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Spacing="1">
+                              <TextBlock Text="{Binding Id}" FontWeight="SemiBold" />
+                              <TextBlock Text="{Binding PositionText}" Classes="caption" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="配置" Command="{Binding PlaceCommand}" IsVisible="{Binding IsUnplaced}"
+                                    Padding="8,2" FontSize="11" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="♪" Foreground="#4ADE80" IsVisible="{Binding IsActive}"
+                                       VerticalAlignment="Center" ToolTip.Tip="鳴っています" />
+                          </Grid>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </DockPanel>
+                </Border>
+              </Grid>
+            </TabItem>
+          </TabControl>
           <GridSplitter Grid.Row="1" Background="#2A2E37" ResizeDirection="Rows" />
           <Border Grid.Row="2" Classes="panel">
             <TabControl Padding="8,0">

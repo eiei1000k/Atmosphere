@@ -5,6 +5,8 @@
 //! - フェードはフレーム単位の線形ランプ。`n` フレームのフェードは、開始フレームで現在値、
 //!   `n` フレーム後に目標値となる。
 //! - ループ範囲は開始を含み終了を含まない。
+//! - 空間配置したボイスは、素材をモノラルにまとめてから [`stereo_pan`] のゲインで左右へ振る
+//!   （試聴用の簡易描画。立体音響は IAMF の書き出しで行う）。位置の変更はランプで滑らかにつなぐ。
 
 use std::sync::Arc;
 
@@ -43,6 +45,34 @@ impl SourceBuffer {
     }
 }
 
+/// 空間配置したボイスの左右ゲイン。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pan {
+    pub left: f32,
+    pub right: f32,
+}
+
+/// 位置（方位角・仰角は度、距離はメートル）からステレオ試聴用の左右ゲインを求める。
+///
+/// - 左右: 横方向の成分 `sin(方位角)·cos(仰角)` を等パワーで振る。正面では左右とも 1、真横では片側 √2。
+/// - 後方: 真後ろで約 -3 dB 下げる（ステレオでは前後を区別できないため、目安として）。
+/// - 距離: 1 m を基準に逆二乗則（1/距離）で下げる。1 m より近くても上げない。
+pub fn stereo_pan(azimuth_deg: f32, elevation_deg: f32, distance: f32) -> Pan {
+    let azimuth = azimuth_deg.to_radians();
+    let elevation = elevation_deg.to_radians();
+    // 左が正
+    let lateral = (azimuth.sin() * elevation.cos()).clamp(-1.0, 1.0);
+    let front = azimuth.cos() * elevation.cos();
+    let angle = (1.0 - lateral) * std::f32::consts::FRAC_PI_4;
+    let rear = 1.0 - 0.3 * (-front).max(0.0);
+    let attenuation = 1.0 / distance.max(1.0);
+    let gain = std::f32::consts::SQRT_2 * rear * attenuation;
+    Pan {
+        left: angle.cos() * gain,
+        right: angle.sin() * gain,
+    }
+}
+
 /// ボイスの開始条件。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct VoiceStart {
@@ -57,6 +87,8 @@ pub struct VoiceStart {
     pub gain: f32,
     /// 0 なら最初のフレームから最大音量。
     pub fade_in: u32,
+    /// 空間配置する場合の左右ゲイン。`None` は素材のステレオをそのまま鳴らす。
+    pub pan: Option<Pan>,
 }
 
 /// 再生中のボイスを指すハンドル。スロットを再利用しても古いハンドルは無効になる。
@@ -80,9 +112,34 @@ struct Voice {
     step: f32,
     remaining: u32,
     releasing: bool,
+    /// 素材をモノラルにまとめて左右ゲインで振る。
+    panned: bool,
+    pan: [f32; 2],
+    pan_target: [f32; 2],
+    pan_step: [f32; 2],
+    pan_remaining: u32,
 }
 
 impl Voice {
+    fn set_pan(&mut self, pan: Option<Pan>, frames: u32) {
+        let target = pan.map_or([1.0, 1.0], |p| [p.left, p.right]);
+        if pan.is_some() != self.panned || frames == 0 {
+            // 配置の有無が変わるときは素材の扱いが変わるため、ランプせずに切り替える
+            self.panned = pan.is_some();
+            self.pan = target;
+            self.pan_target = target;
+            self.pan_remaining = 0;
+            self.pan_step = [0.0; 2];
+        } else {
+            self.pan_target = target;
+            self.pan_remaining = frames;
+            self.pan_step = [
+                (target[0] - self.pan[0]) / frames as f32,
+                (target[1] - self.pan[1]) / frames as f32,
+            ];
+        }
+    }
+
     fn ramp_to(&mut self, target: f32, frames: u32) {
         self.target = target;
         if frames == 0 {
@@ -155,6 +212,7 @@ impl Mixer {
             envelope: if start.fade_in == 0 { 1.0 } else { 0.0 },
             ..Voice::default()
         };
+        voice.set_pan(start.pan, 0);
         voice.ramp_to(1.0, start.fade_in);
         Some(VoiceHandle {
             slot: slot as u32,
@@ -170,6 +228,13 @@ impl Mixer {
             if fade == 0 {
                 voice.active = false;
             }
+        }
+    }
+
+    /// 再生中のボイスの空間配置を変える。`ramp` フレームかけて新しいゲインへ移る。
+    pub fn set_pan(&mut self, handle: VoiceHandle, pan: Option<Pan>, ramp: u32) {
+        if let Some(voice) = self.voice_mut(handle) {
+            voice.set_pan(pan, ramp);
         }
     }
 
@@ -201,8 +266,23 @@ impl Mixer {
                 if gain != 0.0
                     && let Some((left, right)) = source.frame(voice.position)
                 {
-                    out[frame * 2] += left * gain;
-                    out[frame * 2 + 1] += right * gain;
+                    if voice.panned {
+                        let mono = (left + right) * 0.5 * gain;
+                        out[frame * 2] += mono * voice.pan[0];
+                        out[frame * 2 + 1] += mono * voice.pan[1];
+                    } else {
+                        out[frame * 2] += left * gain;
+                        out[frame * 2 + 1] += right * gain;
+                    }
+                }
+                if voice.pan_remaining > 0 {
+                    voice.pan_remaining -= 1;
+                    if voice.pan_remaining == 0 {
+                        voice.pan = voice.pan_target;
+                    } else {
+                        voice.pan[0] += voice.pan_step[0];
+                        voice.pan[1] += voice.pan_step[1];
+                    }
                 }
 
                 if voice.remaining > 0 {
@@ -258,6 +338,7 @@ mod tests {
             looping: None,
             gain: 1.0,
             fade_in: 0,
+            pan: None,
         });
         let mut out = vec![0.0; 10];
         mixer.render_add(&sources, &mut out);
@@ -277,6 +358,7 @@ mod tests {
             looping: Some((2, 5)),
             gain: 1.0,
             fade_in: 0,
+            pan: None,
         });
         let mut out = vec![0.0; 16];
         // ブロックを分けても結果が同じ
@@ -297,6 +379,7 @@ mod tests {
                 looping: None,
                 gain: 1.0,
                 fade_in: 4,
+                pan: None,
             })
             .unwrap();
         let mut out = vec![0.0; 12];
@@ -320,6 +403,7 @@ mod tests {
             looping: None,
             gain: 0.5,
             fade_in: 0,
+            pan: None,
         };
         let old = mixer.start(start).unwrap();
         mixer.release(old, 0);
@@ -328,5 +412,79 @@ mod tests {
         assert!(mixer.is_playing(new));
         assert!(mixer.start(start).is_none());
         assert_eq!(mixer.dropped(), 1);
+    }
+
+    fn close(a: f32, b: f32) -> bool {
+        (a - b).abs() < 1e-5
+    }
+
+    #[test]
+    fn pan_law_front_side_rear_distance() {
+        let front = stereo_pan(0.0, 0.0, 1.0);
+        assert!(close(front.left, 1.0) && close(front.right, 1.0));
+        let left = stereo_pan(90.0, 0.0, 1.0);
+        assert!(close(left.left, std::f32::consts::SQRT_2) && close(left.right, 0.0));
+        let right = stereo_pan(-90.0, 0.0, 1.0);
+        assert!(close(right.left, 0.0) && close(right.right, std::f32::consts::SQRT_2));
+        // 真上は左右が等しい
+        let up = stereo_pan(90.0, 90.0, 1.0);
+        assert!(close(up.left, up.right));
+        // 真後ろは正面より 0.7 倍
+        let back = stereo_pan(180.0, 0.0, 1.0);
+        assert!(close(back.left, 0.7) && close(back.right, 0.7));
+        // 2 m で半分、1 m より近くても上げない
+        let far = stereo_pan(0.0, 0.0, 2.0);
+        assert!(close(far.left, 0.5));
+        let near = stereo_pan(0.0, 0.0, 0.2);
+        assert!(close(near.left, 1.0));
+        // 等パワー: どの方位でも左右の 2 乗和は一定（後方の減衰を除く）
+        for az in [-80.0, -30.0, 0.0, 45.0, 89.0] {
+            let p = stereo_pan(az, 0.0, 1.0);
+            assert!(close(p.left * p.left + p.right * p.right, 2.0), "{az}");
+        }
+    }
+
+    #[test]
+    fn panned_voice_folds_to_mono_and_ramps_to_new_position() {
+        let source = SourceBuffer::from_interleaved_stereo([1.0, 0.0].repeat(16));
+        let mut mixer = Mixer::with_capacity(1);
+        let handle = mixer
+            .start(VoiceStart {
+                source: 0,
+                position: 0,
+                end: 16,
+                looping: None,
+                gain: 1.0,
+                fade_in: 0,
+                pan: Some(Pan {
+                    left: 1.0,
+                    right: 1.0,
+                }),
+            })
+            .unwrap();
+        let mut out = vec![0.0; 4];
+        mixer.render_add(std::slice::from_ref(&source), &mut out);
+        // 左だけの素材でもモノラルにまとめて中央へ
+        assert_eq!(out, vec![0.5, 0.5, 0.5, 0.5]);
+
+        mixer.set_pan(
+            handle,
+            Some(Pan {
+                left: 2.0,
+                right: 0.0,
+            }),
+            4,
+        );
+        let mut out = vec![0.0; 12];
+        mixer.render_add(std::slice::from_ref(&source), &mut out);
+        let left: Vec<f32> = out.chunks(2).map(|f| f[0]).collect();
+        assert_eq!(left, vec![0.5, 0.625, 0.75, 0.875, 1.0, 1.0]);
+        assert_eq!(out[11], 0.0);
+
+        // 配置を外すと素材のステレオのまま
+        mixer.set_pan(handle, None, 4);
+        let mut out = vec![0.0; 2];
+        mixer.render_add(std::slice::from_ref(&source), &mut out);
+        assert_eq!(out, vec![1.0, 0.0]);
     }
 }

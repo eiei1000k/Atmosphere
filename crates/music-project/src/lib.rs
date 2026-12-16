@@ -201,4 +201,41 @@ mod tests {
         let typo = MINIMAL.replace(r#""lengthBars": 2"#, r#""lengthBar": 2"#);
         assert!(parse_project(&typo).is_err());
     }
+
+    #[test]
+    fn reads_and_validates_positions() {
+        let placed = MINIMAL
+            .replace(
+                r#"{ "id": "a", "segment": "loop", "stem": "a" }"#,
+                r#"{ "id": "a", "segment": "loop", "stem": "a", "position": { "azimuth": 30, "elevation": 15, "distance": 2.5 } }"#,
+            )
+            .replace(
+                r#"{ "id": "hit", "stem": "hit" }"#,
+                r#"{ "id": "hit", "stem": "hit", "position": { "azimuth": -110 } }"#,
+            );
+        let file = parse_project(&placed).unwrap();
+        let g = compile(&file, Path::new(".")).unwrap().graph;
+        let a = g.layers[0].position.unwrap();
+        assert_eq!((a.azimuth, a.elevation, a.distance), (30.0, 15.0, 2.5));
+        assert_eq!(g.layers[1].position, None);
+        let hit = g.stingers[0].position.unwrap();
+        assert_eq!(
+            (hit.azimuth, hit.elevation, hit.distance),
+            (-110.0, 0.0, 1.0)
+        );
+
+        let broken = MINIMAL.replace(
+            r#"{ "id": "a", "segment": "loop", "stem": "a" }"#,
+            r#"{ "id": "a", "segment": "loop", "stem": "a", "position": { "azimuth": 200, "elevation": -95, "distance": 0 } }"#,
+        );
+        let file = parse_project(&broken).unwrap();
+        let errors = compile(&file, Path::new(".")).unwrap_err();
+        for path in [
+            "layers[0].position.azimuth",
+            "layers[0].position.elevation",
+            "layers[0].position.distance",
+        ] {
+            assert!(errors.iter().any(|d| d.path == path), "{path}");
+        }
+    }
 }
