@@ -53,6 +53,13 @@ char *atm_session_info(AtmSession *session);
 AtmStatus atm_session_set_parameter(AtmSession *session, const char *id, double value);
 AtmStatus atm_session_trigger(AtmSession *session, const char *id);
 
+/* 空間配置。placed = 0 で配置を外す（素材のステレオのまま）。
+ * azimuth: 度、0 = 正面、左回りが正（+90 = 真左）/ elevation: 度、上が正 / distance: メートル。範囲外は丸める */
+AtmStatus atm_session_set_layer_position(AtmSession *session, const char *id, uint32_t placed,
+                                         double azimuth, double elevation, double distance);
+AtmStatus atm_session_set_stinger_position(AtmSession *session, const char *id, uint32_t placed,
+                                           double azimuth, double elevation, double distance);
+
 /* ステレオ・インターリーブ。out は frames * 2 個。再生中は ATM_BUSY */
 AtmStatus atm_session_render(AtmSession *session, float *out, size_t frames);
 

@@ -37,6 +37,14 @@ internal static partial class NativeMethods
     [LibraryImport(Library, EntryPoint = "atm_session_trigger", StringMarshalling = StringMarshalling.Utf8)]
     public static partial AtmStatus SessionTrigger(SessionHandle session, string id);
 
+    [LibraryImport(Library, EntryPoint = "atm_session_set_layer_position", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial AtmStatus SessionSetLayerPosition(
+        SessionHandle session, string id, uint placed, double azimuth, double elevation, double distance);
+
+    [LibraryImport(Library, EntryPoint = "atm_session_set_stinger_position", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial AtmStatus SessionSetStingerPosition(
+        SessionHandle session, string id, uint placed, double azimuth, double elevation, double distance);
+
     [LibraryImport(Library, EntryPoint = "atm_session_render")]
     public static unsafe partial AtmStatus SessionRender(SessionHandle session, float* output, nuint frames);
 

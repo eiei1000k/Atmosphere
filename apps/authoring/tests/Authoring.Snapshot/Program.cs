@@ -1,5 +1,7 @@
-// 使い方: dotnet run --project apps/authoring/tests/Authoring.Snapshot -- <.improj> <出力フォルダー>
+// 使い方: dotnet run --project apps/authoring/tests/Authoring.Snapshot -- <.improj> <出力フォルダー> [--save-spatial]
 // サンプルの操作（HP を下げる → 小節を進める → 撃破）を順に行い、各段階の画面を PNG に保存する。
+// 最後に空間配置画面で音源を並べて撮る。--save-spatial を付けると、その配置を .improj へ保存する
+// （プロジェクトを書き換えるため、写しに対して使うこと）。
 // 出力機器は使わない（「1 小節進める」と同じく音を出さずに処理する）。
 using Authoring.App;
 using Authoring.App.ViewModels;
@@ -57,5 +59,27 @@ vm.AdvanceBarCommand.Execute(null);
 Save("4-transitioned.png");
 
 Console.WriteLine($"状態: {vm.CurrentState}, 位置: {vm.Position}, ログ {vm.Log.Count} 件");
+
+// 空間配置: 曲頭へ戻して全レイヤーを鳴らし、音源を並べる
+vm.RewindCommand.Execute(null);
+foreach (var p in vm.Parameters)
+{
+    p.Value = p.Def.IsBoolean ? 1 : p.Def.Min;
+}
+vm.AdvanceBarCommand.Execute(null);
+vm.CenterTab = 1;
+double[][] spots = [[30, 0, 2], [-30, 0, 2], [0, 0, 1.2], [135, 30, 3], [-100, -15, 4]];
+for (var i = 0; i < vm.SpatialItems.Count && i < spots.Length; i++)
+{
+    vm.SpatialItems[i].MoveTo(spots[i][0], spots[i][2], spots[i][1]);
+}
+vm.SelectedSpatialItem = vm.SpatialItems.Skip(3).FirstOrDefault() ?? vm.SpatialItems.FirstOrDefault();
+Save("5-spatial.png");
+if (args.Contains("--save-spatial"))
+{
+    vm.SaveSpatialCommand.Execute(null);
+    Console.WriteLine($"保存: {vm.StatusMessage}");
+    Save("6-spatial-saved.png");
+}
 vm.Dispose();
 return 0;

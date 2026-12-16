@@ -18,6 +18,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
 use music_runtime::PlaceholderPolicy;
+use music_runtime::music_models::SpatialPosition;
 use serde::Serialize;
 
 pub use session::{Session, SessionError};
@@ -34,7 +35,7 @@ pub enum AtmStatus {
     InvalidArgument = 1,
     /// プロジェクトや素材を読み込めない。
     Load = 2,
-    /// 指定した ID のパラメーター・Trigger が無い。
+    /// 指定した ID のパラメーター・Trigger・レイヤー・Stinger が無い。
     NotFound = 3,
     /// 出力機器を使えない。
     Output = 4,
@@ -70,7 +71,10 @@ fn fail(status: AtmStatus, message: impl Into<String>) -> AtmStatus {
 fn status_of(error: &SessionError) -> AtmStatus {
     match error {
         SessionError::Load(_) => AtmStatus::Load,
-        SessionError::UnknownParameter(_) | SessionError::UnknownTrigger(_) => AtmStatus::NotFound,
+        SessionError::UnknownParameter(_)
+        | SessionError::UnknownTrigger(_)
+        | SessionError::UnknownLayer(_)
+        | SessionError::UnknownStinger(_) => AtmStatus::NotFound,
         SessionError::Busy => AtmStatus::Busy,
         SessionError::Output(_) => AtmStatus::Output,
     }
@@ -264,6 +268,66 @@ pub unsafe extern "C" fn atm_session_set_parameter(
     })
 }
 
+fn position_arg(
+    placed: u32,
+    azimuth: f64,
+    elevation: f64,
+    distance: f64,
+) -> Option<SpatialPosition> {
+    (placed != 0)
+        .then(|| SpatialPosition::clamped(azimuth as f32, elevation as f32, distance as f32))
+}
+
+/// レイヤーの空間配置を変える。鳴っている最中なら短いランプで移す。
+/// `placed` が 0 なら配置を外す（素材のステレオのまま鳴らす）。方位角は度（0 が正面、左回りが正）、
+/// 仰角は度（上が正）、距離はメートル。範囲外の値は丸められる。
+///
+/// # Safety
+/// `session` は有効なセッション、`id` は NUL 終端の UTF-8 文字列。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn atm_session_set_layer_position(
+    session: *mut Session,
+    id: *const c_char,
+    placed: u32,
+    azimuth: f64,
+    elevation: f64,
+    distance: f64,
+) -> AtmStatus {
+    guard(|| {
+        // SAFETY: 呼び出し側の契約。
+        let (s, id) = match unsafe { (session_mut(session), str_arg(id, "id")) } {
+            (Ok(s), Ok(id)) => (s, id),
+            (Err(status), _) | (_, Err(status)) => return status,
+        };
+        s.set_layer_position(id, position_arg(placed, azimuth, elevation, distance))
+            .map_or_else(|e| fail(status_of(&e), e.to_string()), |()| AtmStatus::Ok)
+    })
+}
+
+/// Stinger の空間配置を変える（次に鳴らすときから）。引数は [`atm_session_set_layer_position`] と同じ。
+///
+/// # Safety
+/// `session` は有効なセッション、`id` は NUL 終端の UTF-8 文字列。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn atm_session_set_stinger_position(
+    session: *mut Session,
+    id: *const c_char,
+    placed: u32,
+    azimuth: f64,
+    elevation: f64,
+    distance: f64,
+) -> AtmStatus {
+    guard(|| {
+        // SAFETY: 呼び出し側の契約。
+        let (s, id) = match unsafe { (session_mut(session), str_arg(id, "id")) } {
+            (Ok(s), Ok(id)) => (s, id),
+            (Err(status), _) | (_, Err(status)) => return status,
+        };
+        s.set_stinger_position(id, position_arg(placed, azimuth, elevation, distance))
+            .map_or_else(|e| fail(status_of(&e), e.to_string()), |()| AtmStatus::Ok)
+    })
+}
+
 /// Trigger を送る。
 ///
 /// # Safety
@@ -414,6 +478,25 @@ mod tests {
             );
             let error = take(atm_last_error());
             assert!(error.contains("nope"), "{error}");
+
+            let layer = CString::new("drums").unwrap();
+            assert_eq!(
+                atm_session_set_layer_position(session, layer.as_ptr(), 1, 45.0, 10.0, 2.0),
+                AtmStatus::Ok
+            );
+            assert_eq!(
+                atm_session_set_layer_position(session, layer.as_ptr(), 0, 0.0, 0.0, 0.0),
+                AtmStatus::Ok
+            );
+            assert_eq!(
+                atm_session_set_layer_position(session, missing.as_ptr(), 1, 0.0, 0.0, 1.0),
+                AtmStatus::NotFound
+            );
+            let stinger = CString::new("victory").unwrap();
+            assert_eq!(
+                atm_session_set_stinger_position(session, stinger.as_ptr(), 1, -30.0, 0.0, 1.0),
+                AtmStatus::Ok
+            );
 
             let poll = take(atm_session_poll(session));
             assert!(poll.contains("\"transitionScheduled\""), "{poll}");

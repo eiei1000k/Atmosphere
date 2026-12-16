@@ -153,6 +153,9 @@ pub struct LayerSpec {
     pub stem: String,
     #[serde(default = "default_gain_db")]
     pub gain_db: f64,
+    /// 空間上の位置。省略すると配置せず、素材のステレオをそのまま鳴らす。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<PositionSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
 }
@@ -234,6 +237,21 @@ pub struct LayerRuleSpec {
     pub note: Option<String>,
 }
 
+fn default_distance() -> f64 {
+    1.0
+}
+
+/// 聴取者から見た位置。方位角 0° が正面で左回りが正（+90° が真左）、仰角 +90° が真上、距離はメートル。
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PositionSpec {
+    pub azimuth: f64,
+    #[serde(default)]
+    pub elevation: f64,
+    #[serde(default = "default_distance")]
+    pub distance: f64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StingerSpec {
@@ -241,6 +259,9 @@ pub struct StingerSpec {
     pub stem: String,
     #[serde(default = "default_gain_db")]
     pub gain_db: f64,
+    /// 空間上の位置。省略すると配置せず、素材のステレオをそのまま鳴らす。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<PositionSpec>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
 }

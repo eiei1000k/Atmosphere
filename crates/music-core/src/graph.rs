@@ -4,8 +4,8 @@
 //! 再生中は `Arc<GraphDef>` を共有し、音声スレッドからは読み取りのみ行う。
 
 use music_models::{
-    FramePos, LayerId, MarkerId, MusicalGrid, ParameterId, SegmentId, StateId, StemId, StingerId,
-    SyncPoint, TransitionId, TriggerId,
+    FramePos, LayerId, MarkerId, MusicalGrid, ParameterId, SegmentId, SpatialPosition, StateId,
+    StemId, StingerId, SyncPoint, TransitionId, TriggerId,
 };
 
 /// パラメーターの型。
@@ -105,6 +105,8 @@ pub struct LayerDef {
     pub segment: SegmentId,
     pub stem: StemId,
     pub gain: f32,
+    /// 空間上の位置。`None` は素材のステレオをそのまま鳴らす（配置しない）。
+    pub position: Option<SpatialPosition>,
 }
 
 #[derive(Clone, Debug)]
@@ -202,6 +204,8 @@ pub struct StingerDef {
     pub name: String,
     pub stem: StemId,
     pub gain: f32,
+    /// 空間上の位置。`None` は配置しない。
+    pub position: Option<SpatialPosition>,
 }
 
 #[derive(Clone, Debug)]

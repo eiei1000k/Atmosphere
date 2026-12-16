@@ -250,6 +250,36 @@
             "type": "number",
             "default": 0
           },
+          "position": {
+            "type": "object",
+            "description": "聴取者から見た位置。省略すると配置せず、素材のステレオのまま鳴らす",
+            "additionalProperties": false,
+            "required": [
+              "azimuth"
+            ],
+            "properties": {
+              "azimuth": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180,
+                "description": "方位角（度）。0 が正面、左回りが正（+90 が真左）"
+              },
+              "elevation": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90,
+                "default": 0,
+                "description": "仰角（度）。+90 が真上"
+              },
+              "distance": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100,
+                "default": 1,
+                "description": "距離（メートル）"
+              }
+            }
+          },
           "note": {
             "type": "string",
             "description": "説明（任意）"
@@ -594,6 +624,36 @@
           "gainDb": {
             "type": "number",
             "default": 0
+          },
+          "position": {
+            "type": "object",
+            "description": "聴取者から見た位置。省略すると配置せず、素材のステレオのまま鳴らす",
+            "additionalProperties": false,
+            "required": [
+              "azimuth"
+            ],
+            "properties": {
+              "azimuth": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180,
+                "description": "方位角（度）。0 が正面、左回りが正（+90 が真左）"
+              },
+              "elevation": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90,
+                "default": 0,
+                "description": "仰角（度）。+90 が真上"
+              },
+              "distance": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100,
+                "default": 1,
+                "description": "距離（メートル）"
+              }
+            }
           },
           "note": {
             "type": "string",

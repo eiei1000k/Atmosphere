@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use music_core::{Engine, EngineEvent, GraphDef, GraphError, TimedEvent};
-use music_dsp::{Mixer, SourceBuffer, VoiceHandle, VoiceStart};
-use music_models::{FramePos, ParameterId, StemId, TriggerId};
+use music_dsp::{Mixer, Pan, SourceBuffer, VoiceHandle, VoiceStart, stereo_pan};
+use music_models::{FramePos, LayerId, ParameterId, SpatialPosition, StemId, StingerId, TriggerId};
 use music_project::{Diagnostic, LoadError};
 
 pub use music_core;
@@ -52,6 +52,18 @@ pub struct Runtime {
     sources: Vec<SourceBuffer>,
     events: Vec<TimedEvent>,
     layer_voices: Vec<Option<VoiceHandle>>,
+    /// 試聴中に変えられる空間配置（初期値はグラフの定義）。
+    layer_positions: Vec<Option<SpatialPosition>>,
+    stinger_positions: Vec<Option<SpatialPosition>>,
+    /// 位置を変えたときのランプ長。
+    pan_ramp: u32,
+}
+
+/// 位置の変更を滑らかにつなぐ時間。
+const PAN_RAMP_MS: f64 = 20.0;
+
+fn pan_of(position: Option<SpatialPosition>) -> Option<Pan> {
+    position.map(|p| stereo_pan(p.azimuth, p.elevation, p.distance))
 }
 
 impl Runtime {
@@ -73,6 +85,9 @@ impl Runtime {
         let events = Vec::with_capacity(engine.event_capacity_hint());
         Ok(Self {
             layer_voices: vec![None; graph.layers.len()],
+            layer_positions: graph.layers.iter().map(|l| l.position).collect(),
+            stinger_positions: graph.stingers.iter().map(|s| s.position).collect(),
+            pan_ramp: graph.grid.millis_to_frames(PAN_RAMP_MS),
             mixer: Mixer::with_capacity(voices),
             graph,
             engine,
@@ -107,6 +122,35 @@ impl Runtime {
 
     pub fn trigger(&mut self, trigger: TriggerId) {
         self.engine.trigger(trigger);
+    }
+
+    pub fn layer_position(&self, layer: LayerId) -> Option<SpatialPosition> {
+        self.layer_positions.get(layer.index()).copied().flatten()
+    }
+
+    pub fn stinger_position(&self, stinger: StingerId) -> Option<SpatialPosition> {
+        self.stinger_positions
+            .get(stinger.index())
+            .copied()
+            .flatten()
+    }
+
+    /// レイヤーの空間配置を変える。鳴っている最中なら短いランプで移す。`None` で配置を外す。
+    pub fn set_layer_position(&mut self, layer: LayerId, position: Option<SpatialPosition>) {
+        let Some(slot) = self.layer_positions.get_mut(layer.index()) else {
+            return;
+        };
+        *slot = position;
+        if let Some(handle) = self.layer_voices[layer.index()] {
+            self.mixer.set_pan(handle, pan_of(position), self.pan_ramp);
+        }
+    }
+
+    /// Stinger の空間配置を変える（次に鳴らすときから反映）。
+    pub fn set_stinger_position(&mut self, stinger: StingerId, position: Option<SpatialPosition>) {
+        if let Some(slot) = self.stinger_positions.get_mut(stinger.index()) {
+            *slot = position;
+        }
     }
 
     /// `out`（ステレオ・インターリーブ）を次のフレームで埋める。
@@ -161,6 +205,7 @@ impl Runtime {
                     looping: segment.loop_range,
                     gain: def.gain,
                     fade_in: fade,
+                    pan: pan_of(self.layer_positions[layer.index()]),
                 });
             }
             EngineEvent::LayerOff { layer, fade } => {
@@ -178,6 +223,7 @@ impl Runtime {
                     looping: None,
                     gain: def.gain,
                     fade_in: 0,
+                    pan: pan_of(self.stinger_positions[stinger.index()]),
                 });
             }
             EngineEvent::StateChanged { .. } => {}
@@ -399,5 +445,45 @@ mod tests {
             let source = placeholder::generate(&g, StemId::from_index(i));
             assert_eq!(source.frames(), 384_000);
         }
+    }
+
+    /// 配置したレイヤーは左右ゲインで振られ、試聴中の位置変更が次のブロックから効く。
+    #[test]
+    fn layer_position_pans_and_updates_live() {
+        let g = graph();
+        let a = g.find_layer("a").unwrap();
+        let constant = SourceBuffer::from_interleaved_stereo(vec![0.5; 384_000 * 2]);
+        let sources = vec![constant, SourceBuffer::silent(), SourceBuffer::silent()];
+        let mut runtime = Runtime::new(Arc::clone(&g), sources, 1_024).unwrap();
+        let mut out = vec![0.0; 512];
+        runtime.render(&mut out);
+        assert_eq!(&out[..2], &[0.5, 0.5], "配置なしはそのまま");
+
+        // 配置した瞬間に真左へ（素材の扱いが変わるためランプしない）
+        let side = 0.5 * std::f32::consts::SQRT_2;
+        runtime.set_layer_position(a, Some(SpatialPosition::clamped(90.0, 0.0, 1.0)));
+        assert_eq!(runtime.layer_position(a).unwrap().azimuth, 90.0);
+        let mut out = vec![0.0; 4];
+        runtime.render(&mut out);
+        assert!(
+            (out[0] - side).abs() < 1e-4 && out[1].abs() < 1e-4,
+            "{out:?}"
+        );
+
+        // 真右へ動かすと 20 ms（960 フレーム）かけて移る
+        runtime.set_layer_position(a, Some(SpatialPosition::clamped(-90.0, 0.0, 1.0)));
+        let mut out = vec![0.0; 2_000 * 2];
+        runtime.render(&mut out);
+        assert!(out[480 * 2] > 0.1 && out[480 * 2 + 1] > 0.1, "ランプの途中");
+        let last = &out[out.len() - 2..];
+        assert!(
+            last[0].abs() < 1e-4 && (last[1] - side).abs() < 1e-4,
+            "{last:?}"
+        );
+
+        runtime.set_layer_position(a, None);
+        let mut out = vec![0.0; 2];
+        runtime.render(&mut out);
+        assert_eq!(out, vec![0.5, 0.5]);
     }
 }

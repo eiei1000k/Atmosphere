@@ -66,6 +66,21 @@ public sealed class AtmosphereSession : IDisposable
 
     public void Trigger(string id) => Check(NativeMethods.SessionTrigger(_handle, id));
 
+    /// <summary>
+    /// レイヤーの空間配置を変える（鳴っている最中なら短いランプで移る）。<c>null</c> で配置を外す。
+    /// 方位角は度（0 が正面、左回りが正）、仰角は度（上が正）、距離はメートル。範囲外は丸められる。
+    /// </summary>
+    public void SetLayerPosition(string id, SpatialPoint? position) =>
+        Check(NativeMethods.SessionSetLayerPosition(
+            _handle, id, position is null ? 0u : 1u,
+            position?.Azimuth ?? 0, position?.Elevation ?? 0, position?.Distance ?? 1));
+
+    /// <summary>Stinger の空間配置を変える（次に鳴らすときから）。</summary>
+    public void SetStingerPosition(string id, SpatialPoint? position) =>
+        Check(NativeMethods.SessionSetStingerPosition(
+            _handle, id, position is null ? 0u : 1u,
+            position?.Azimuth ?? 0, position?.Elevation ?? 0, position?.Distance ?? 1));
+
     /// <summary>出力機器を使わずに描画する（ステレオ・インターリーブ。長さは偶数）。</summary>
     public unsafe void Render(Span<float> stereo)
     {

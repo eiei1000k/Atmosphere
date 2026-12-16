@@ -15,6 +15,12 @@ public enum AtmStatus
     Panic = 6,
 }
 
+/// <summary>
+/// 聴取者から見た位置（ITU-R BS.2051 / ADM と同じ向き）。
+/// 方位角は度で 0 が正面・左回りが正（+90 が真左）、仰角は度で +90 が真上、距離はメートル。
+/// </summary>
+public readonly record struct SpatialPoint(double Azimuth, double Elevation, double Distance);
+
 /// <summary>素材が見つからないときの扱い。</summary>
 public enum PlaceholderPolicy : uint
 {

@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use atmosphere_offline::report::{LogRecord, position, to_record};
 use music_runtime::music_core::LogEntry;
-use music_runtime::music_models::FramePos;
+use music_runtime::music_models::{FramePos, SpatialPosition};
 use music_runtime::music_project::{Diagnostic, LoadError, Severity};
 use music_runtime::{PlaceholderPolicy, ProjectLoadError, Runtime, StemStatus};
 use serde::Serialize;
@@ -143,6 +143,8 @@ pub enum SessionError {
     Load(String),
     UnknownParameter(String),
     UnknownTrigger(String),
+    UnknownLayer(String),
+    UnknownStinger(String),
     Busy,
     Output(String),
 }
@@ -153,6 +155,8 @@ impl std::fmt::Display for SessionError {
             Self::Load(m) | Self::Output(m) => f.write_str(m),
             Self::UnknownParameter(id) => write!(f, "パラメーター `{id}` はありません"),
             Self::UnknownTrigger(id) => write!(f, "Trigger `{id}` はありません"),
+            Self::UnknownLayer(id) => write!(f, "レイヤー `{id}` はありません"),
+            Self::UnknownStinger(id) => write!(f, "Stinger `{id}` はありません"),
             Self::Busy => f.write_str("出力機器で再生中は直接描画できません"),
         }
     }
@@ -245,6 +249,36 @@ impl Session {
             .find_parameter(id)
             .ok_or_else(|| SessionError::UnknownParameter(id.into()))?;
         runtime.set_parameter(parameter, value);
+        Ok(())
+    }
+
+    /// レイヤーの空間配置を変える（範囲外の値は丸める）。`None` で配置を外す。
+    pub fn set_layer_position(
+        &self,
+        id: &str,
+        position: Option<SpatialPosition>,
+    ) -> Result<(), SessionError> {
+        let mut runtime = self.lock();
+        let layer = runtime
+            .graph()
+            .find_layer(id)
+            .ok_or_else(|| SessionError::UnknownLayer(id.into()))?;
+        runtime.set_layer_position(layer, position);
+        Ok(())
+    }
+
+    /// Stinger の空間配置を変える（次に鳴らすときから）。
+    pub fn set_stinger_position(
+        &self,
+        id: &str,
+        position: Option<SpatialPosition>,
+    ) -> Result<(), SessionError> {
+        let mut runtime = self.lock();
+        let stinger = runtime
+            .graph()
+            .find_stinger(id)
+            .ok_or_else(|| SessionError::UnknownStinger(id.into()))?;
+        runtime.set_stinger_position(stinger, position);
         Ok(())
     }
 

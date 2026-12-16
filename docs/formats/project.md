@@ -29,12 +29,12 @@ BossBattle/
 | `parameters[]` | `{ "id", "type": "float" \| "integer" \| "boolean", "min", "max", "default" }` |
 | `triggers[]` | `{ "id" }` |
 | `segments[]` | `{ "id", "lengthBars", "loopBars": [開始, 終了], "markers": [{ "id", "bar", "beat" }] }` |
-| `layers[]` | `{ "id", "segment", "stem", "gainDb" }` |
+| `layers[]` | `{ "id", "segment", "stem", "gainDb", "position" }` |
 | `states[]` | `{ "id", "segment", "layers": [...], "minDwellBars" }` |
 | `initialState` | 開始状態の ID |
 | `transitions[]` | `{ "id", "from", "to", "when", "sync", "priority", "hysteresis", "fadeOutMs", "fadeInMs", "stinger" }` |
 | `layerRules[]` | `{ "layer", "states", "when", "hysteresis", "sync", "fadeInMs", "fadeOutMs" }` |
-| `stingers[]` | `{ "id", "stem", "gainDb" }` |
+| `stingers[]` | `{ "id", "stem", "gainDb", "position" }` |
 | `stingerRules[]` | `{ "trigger", "stinger", "states", "sync" }` |
 
 - 小節番号は DAW と同じ **1 始まり**。`"loopBars": [1, 32]` は 1〜32 小節目（両端を含む）。
@@ -43,6 +43,12 @@ BossBattle/
   `{ "parameter": "id", "atMost": 48 }` のいずれか。レイヤー規則はパラメーター条件のみ。
 - `sync` は `immediate` / `nextBeat` / `nextBar`（既定）/ `nextPhrase:<小節数>` / `marker:<id>`。
 - 状態の `layers` と、レイヤー規則の対象状態は、そのレイヤーと同じ区間を使う必要がある。
+- `position` は聴取者から見た位置 `{ "azimuth", "elevation", "distance" }`（任意）。向きは ITU-R BS.2051 / ADM と同じで、
+  方位角は 0° が正面・左回りが正（+90° が真左、-90° が真右、±180° が真後ろ）、仰角は +90° が真上、距離はメートル
+  （既定は仰角 0°・距離 1 m、範囲は -180〜180°・-90〜90°・0 より大きく 100 m 以下）。省略すると配置せず、素材のステレオのまま鳴らす。
+  制作アプリの「空間配置」画面でドラッグして決め、保存するとここに書かれる。
+  試聴（ステレオ出力）では素材をモノラルにまとめ、左右を等パワーで振り、真後ろで約 -3 dB、1 m より遠いと 1/距離で下げる
+  簡易描画になる。立体音響としての描画（バイノーラル・各スピーカー配置）は IAMF の書き出しでこの位置を使う予定。
 - 検証はすべての問題を `transitions[2].to` のような位置つきで報告する。素材ファイルが
   無いことは警告にとどめ、仮音源で試聴できる。
 
