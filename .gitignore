@@ -21,3 +21,8 @@ bindings/**/obj/
 # 公式準拠試験ベクター（tools/audio-validator/fetch-conformance.sh で取得）
 /tests/fixtures/iamf/conformance/
 **/Cache/
+
+# Unity パッケージに置くネイティブライブラリ（tools/unity/build-native.sh で作る。.meta は入れる）
+integrations/unity/Packages/*/Runtime/Plugins/**/*.dylib
+integrations/unity/Packages/*/Runtime/Plugins/**/*.so
+integrations/unity/Packages/*/Runtime/Plugins/**/*.dll
