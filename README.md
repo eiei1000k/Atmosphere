@@ -13,7 +13,7 @@ Unity 向けの IAMF（Eclipsa Audio）対応インタラクティブミュー�
 | ① 音楽同期 | `music-core`・`hosts/offline`・`tests/scenarios` | 完了。48kHz・120 BPM・4/4 で曲頭直後の NextBar 要求が 96,000 フレーム目で発火 |
 | ② ステム再生 | `music-dsp`・`music-decode`・`music-runtime` | オフライン描画と、制作アプリからのデスクトップ試聴（CPAL、48 kHz 機器のみ） |
 | ③ IAMF 成立性 | `iamf-backend`・`iamf-sys`・`tools/audio-validator` | LPCM・チャンネルベースのデコードと、ステレオ / 各スピーカー配置 / バイノーラル描画。公式準拠試験ベクター 10 照合に合格。`iamf-sys`（libiamf 経由）で Opus / FLAC / AAC・Ambisonics・スケーラブル構成もオフライン描画可。ストリーミング・シーク・ループは未着手 |
-| ④ Unity 成立性 | `music-ffi`・`bindings`・`integrations/unity` | C ABI と C# バインディングの最初の版（制作アプリが使用）。Unity 側は未着手 |
+| ④ Unity 成立性 | `music-ffi`・`bindings`・`integrations/unity` | C ABI と C# バインディングの最初の版（制作アプリが使用）。Unity 側はパッケージ `com.eiei1000k.atmosphere` の枠とネイティブライブラリのビルド手順（`tools/unity/build-native.sh`、Mac）まで |
 | ⑤ 制作・書き出し | `music-project`（済）・`music-bank`・`bank-compiler`・`apps/authoring` | `.improj` v1 の読込・検証。制作アプリは開く・確認・試聴まで（編集は未着手） |
 | ⑥ 公開品質 | `music-stream`・`packaging`・CI | CI（Rust）のみ |
 
@@ -131,7 +131,7 @@ schemas/           .improj とシナリオの JSON Schema
 docs/              設計・形式・対応表
 ```
 
-空のディレクトリ（`integrations/unity` など）は後続段階で実装する。
+`integrations/unity/Packages/com.eiei1000k.atmosphere` は Unity パッケージ（v0.2 で実装中）。
 
 ## 文書
 

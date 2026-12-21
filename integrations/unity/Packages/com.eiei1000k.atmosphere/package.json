@@ -1,0 +1,22 @@
+{
+  "name": "com.eiei1000k.atmosphere",
+  "version": "0.2.0-preview.1",
+  "displayName": "Atmosphere",
+  "description": "Atmosphere の再生コア（Rust、libatmosphere）を Unity から使うためのパッケージ。制作アプリと同じ .improj を同じ再生コアで鳴らす。",
+  "unity": "6000.3",
+  "author": {
+    "name": "eiei1000k",
+    "url": "https://github.com/eiei1000k/Atmosphere"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eiei1000k/Atmosphere.git",
+    "directory": "integrations/unity/Packages/com.eiei1000k.atmosphere"
+  },
+  "keywords": [
+    "audio",
+    "music",
+    "interactive music",
+    "adaptive music"
+  ]
+}

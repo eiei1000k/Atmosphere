@@ -80,9 +80,13 @@ Tension の予約を `supersededByTransition` で取り消し、となる
 
 描画の有無・ブロック長に関係なく遷移ログが一致することを統合試験で確認している。
 
+## 決定事項（Unity 連携）
+
+- リンク単位は `cdylib`（`libatmosphere.dylib` / `atmosphere.dll`）。Unity パッケージの `Runtime/Plugins/` に置く。
+  `staticlib` は iOS など、動的ライブラリを読めない機器に出すときに改めて検討する（2026-12-18 決定）
+
 ## 未決事項
 
 - テンポ・拍子の途中変更（区間ごとのテンポ）
 - セーブ・復帰（状態、論理位置、変数、保留イベントの保存）
-- 最終リンク単位（`cdylib` か、Unity ネイティブプラグインへの `staticlib`）— ④で決定
 - サンプルレート変換（rubato を検証候補）

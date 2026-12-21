@@ -5,6 +5,12 @@
 
 ## [未リリース]
 
+### 追加（段階④ Unity 成立性）
+
+- Unity パッケージの名前を仮の `com.example.adaptivemusic` から `com.eiei1000k.atmosphere` に変更し、
+  `package.json`（Unity 6.3）とアセンブリ定義 `Atmosphere.Runtime`（unsafe 可）を用意
+- `tools/unity/build-native.sh`: 再生コアの cdylib をビルドし、パッケージの `Runtime/Plugins/macOS/` へコピー（`--universal` で arm64 と x86_64 を 1 ファイルに）
+
 ### 追加（段階③ IAMF 成立性）
 
 - `iamf-backend`: IAMF の OBU・記述子・パラメーターブロックの解析、LPCM の復号、
