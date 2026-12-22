@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 
 [dependencies]
 # AOM の Open Audio Renderer の Rust 版。ステレオ・各スピーカー配置・バイノーラルへの描画に使う。
