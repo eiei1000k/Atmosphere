@@ -18,6 +18,12 @@
 - `atmosphere-offline`: `iamf-info` / `iamf-render`（stereo・binaural・5.1〜9.1.6・7.1.4 ほか、`--mix`・`--rate`・リミッター・ラウドネス指定）
 - 照合一覧に `extraFiles`（照合はせず他の試験で使う素材: 3 次アンビソニックス Opus・スケーラブル 5.1 Opus）
 
+### 追加（ライセンス）
+
+- ライセンスを `MIT OR Apache-2.0`（デュアル）に決定。`LICENCE`（説明）・`LICENCE-MIT`・`LICENCE-APACHE` を追加し、
+  各クレートの `Cargo.toml` に `license` を設定
+- `third_party/README.md`: 配布物（Unity 用ライブラリ）に入る部品と、配布時に添えるものを追記
+
 ### 追加（段階①②）
 
 - Cargo Workspace（Rust 1.97.0 固定、Edition 2024）

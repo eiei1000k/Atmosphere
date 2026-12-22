@@ -140,3 +140,8 @@ docs/              設計・形式・対応表
 - [外部の成果物とライセンス](third_party/README.md)
 - [編集形式とシナリオ形式](docs/formats/project.md)
 - [検証済みの組み合わせ](docs/compatibility/README.md)
+
+## ライセンス
+
+[MIT](LICENCE-MIT) と [Apache-2.0](LICENCE-APACHE) のデュアルライセンス（`MIT OR Apache-2.0`）。使う側がどちらかを選べる。
+依存する外部の部品にはそれぞれのライセンスがある（Symphonia は MPL-2.0 など）。[外部の成果物とライセンス](third_party/README.md) を参照。
